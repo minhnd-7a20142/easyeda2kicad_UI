@@ -1,0 +1,1301 @@
+{
+  "source": {
+    "schlib": "E:\\Altium_Data\\Doc_Altium\\MyLib\\CustomLib\\CustomLib1.SchLib",
+    "pcblib": "E:\\Altium_Data\\Doc_Altium\\MyLib\\CustomLib\\CustomLib1.PcbLib"
+  },
+  "summary": {
+    "component_count": 28,
+    "footprint_count": 17,
+    "schematic_footprint_link_count": 29,
+    "matched_footprint_link_count": 14,
+    "missing_footprint_link_count": 15,
+    "duplicate_footprint_link_group_count": 1,
+    "components_without_footprint_count": 4,
+    "footprints_without_symbol_link_count": 4,
+    "footprints_with_3d_count": 4,
+    "embedded_3d_stream_count": 4
+  },
+  "components_without_footprint": [
+    "Component_1",
+    "module relay",
+    "ASM117_3.3",
+    "lerd"
+  ],
+  "duplicate_footprint_links": [
+    {
+      "component": "Alu_Cap_SMD,D5xL5.4mm",
+      "footprint": "Alu_Cap_SMD,D5xL5.4mm",
+      "count": 2
+    }
+  ],
+  "footprints_without_symbol_link": [
+    "CONN 1x4P 2.54 Screw",
+    "DIODE_1N4001",
+    "LCD16*2",
+    "shaff_keyboard"
+  ],
+  "embedded_3d_streams": [
+    "Library/Models/0",
+    "Library/Models/1",
+    "Library/Models/2",
+    "Library/Models/3"
+  ],
+  "components": [
+    {
+      "name": "CONN 1x4P 2.54 Screw",
+      "description": "",
+      "designator": "",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "MX128-2.54-04P-GN01-CU-Y-A",
+        "Device": "MX128-2.54-04P-GN01-Cu-Y-A"
+      },
+      "footprints": [
+        {
+          "name": "CONN-TH_4P-P2.54_MX128-2.54-GN01-04P-CU-Y-A",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "CONN-TH_4P-P2.54_MX128-2.54-GN01-04P-CU-Y-A",
+          "datafile_kind": "PCBLib",
+          "unique_id": "SSBIFHSP",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "CONN-TH_4P-P2.54_MX128-2.54-GN01-04P-CU-Y-A",
+          "type": "PCB3DLib",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "ZVBZAHLL"
+        }
+      ]
+    },
+    {
+      "name": "Component_1",
+      "description": "",
+      "designator": "*",
+      "part_count": 1,
+      "parameters": {
+        "Comment": "*"
+      },
+      "footprints": [],
+      "other_model_links": []
+    },
+    {
+      "name": "Alu_Cap_SMD,D5xL5.4mm",
+      "description": "",
+      "designator": "C?",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "RVT100UF10V67RV0036",
+        "Device": "RVT100UF10V67RV0036",
+        "LCSC Part Name": "100uF ±20% 10V",
+        "Supplier Part": "C2891567",
+        "Manufacturer": "KNSCHA(???)",
+        "Manufacturer Part": "RVT100UF10V67RV0036",
+        "Supplier Footprint": "SMD,D5xL5.4mm",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://atta.szlcsc.com/upload/public/pdf/source/20210827/8FAD24A066DC13F669552387C8DDE55C.pdf",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Value": "100uF",
+        "Tolerance": "±20%",
+        "Rated Voltage": "",
+        "Ripple Current": "40mA@120Hz",
+        "Equivalent Series Resistance(ESR)": "-",
+        "fD": "",
+        "L": "",
+        "Lifetime @ Temp": "2000hrs@105?",
+        "Operating Temperature": "-55?~+105?",
+        "Comment": "100uF"
+      },
+      "footprints": [
+        {
+          "name": "CAP-SMD_BD5.0-L5.3-W5.3-LS6.0-FD",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "CAP-SMD_BD5.0-L5.3-W5.3-LS6.0-FD",
+          "datafile_kind": "PCBLib",
+          "unique_id": "TFQGYUDO",
+          "status": "missing",
+          "matched_name": ""
+        },
+        {
+          "name": "Alu_Cap_SMD,D5xL5.4mm",
+          "type": "PCBLIB",
+          "is_current": false,
+          "datafile_count": 1,
+          "datafile_entity": "Alu_Cap_SMD,D5xL5.4mm",
+          "datafile_kind": "PCBLib",
+          "unique_id": "NFPYAPRV",
+          "status": "exact",
+          "matched_name": "Alu_Cap_SMD,D5xL5.4mm"
+        },
+        {
+          "name": "Alu_Cap_SMD,D5xL5.4mm",
+          "type": "PCBLIB",
+          "is_current": false,
+          "datafile_count": 1,
+          "datafile_entity": "Alu_Cap_SMD,D5xL5.4mm",
+          "datafile_kind": "PCBLib",
+          "unique_id": "GBAAAMDH",
+          "status": "exact",
+          "matched_name": "Alu_Cap_SMD,D5xL5.4mm"
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "CAP-SMD_BD5.0-L5.3-W5.3-LS6.0-FD",
+          "type": "PCB3DLib",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "GDYLADJH"
+        }
+      ]
+    },
+    {
+      "name": "LM2596S-5.0_C2980820",
+      "description": "",
+      "designator": "",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "LM2596S-5.0_C2980820",
+        "Device": "LM2596S-5.0_C2980820"
+      },
+      "footprints": [
+        {
+          "name": "LM2596S-5.0",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "LM2596S-5.0",
+          "datafile_kind": "PCBLib",
+          "unique_id": "CVNRGPSE",
+          "status": "exact",
+          "matched_name": "LM2596S-5.0"
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "TO-263-5_L10.13-W8.74-P1.70-LS14.38-BR",
+          "type": "PCB3DLib",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "VXDQNWRM"
+        }
+      ]
+    },
+    {
+      "name": "ESP32 DEVKIT V1 DOIT",
+      "description": "",
+      "designator": "U?",
+      "part_count": 1,
+      "parameters": {
+        "Comment": ""
+      },
+      "footprints": [
+        {
+          "name": "DOIT-ESP32-DEVKIT-V1",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "DOIT-ESP32-DEVKIT-V1",
+          "datafile_kind": "PCBLib",
+          "unique_id": "HAZPHJBJ",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": []
+    },
+    {
+      "name": "FB 120OHM 2.5A 0603",
+      "description": "",
+      "designator": "FB3",
+      "part_count": 1,
+      "parameters": {
+        "Manufacturer": "Murata Electronics",
+        "Mfr. Part #": "BLM21PG121SN1D",
+        "Value": "120R@100MHz",
+        "HNR Description": "30mO ±25% 120O@100MHz 0805 Ferrite Beads ROHS",
+        "Package": "0603",
+        "In Process": "Yes",
+        "Process Type": "SMT",
+        "LCSC Part #": "C79382",
+        "Supplier 1": "LCSC",
+        "Comment": "=Value"
+      },
+      "footprints": [
+        {
+          "name": "0805BEAD - BIG PAD",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "0805BEAD - BIG PAD",
+          "datafile_kind": "PCBLib",
+          "unique_id": "EQXSMWUH",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": []
+    },
+    {
+      "name": "AMS1117-3.3_C347222",
+      "description": "",
+      "designator": "",
+      "part_count": 1,
+      "parameters": {
+        "Contributor": "LCSC",
+        "Supplier": "LCSC",
+        "Supplier Part": "C347222"
+      },
+      "footprints": [
+        {
+          "name": "SOT-223",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "SOT-223",
+          "datafile_kind": "PCBLib",
+          "unique_id": "TPRBRDJK",
+          "status": "exact",
+          "matched_name": "SOT-223"
+        }
+      ],
+      "other_model_links": []
+    },
+    {
+      "name": "PCF8574AT/3,518",
+      "description": "",
+      "designator": "",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "PCF8574AT/3,518",
+        "Device": "PCF8574AT/3,518",
+        "LCSC Part Name": "PCF8574AT/3,518",
+        "Supplier Part": "C86832"
+      },
+      "footprints": [
+        {
+          "name": "PCF8574T",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "PCF8574T",
+          "datafile_kind": "PCBLib",
+          "unique_id": "FFWAXSNJ",
+          "status": "exact",
+          "matched_name": "PCF8574T"
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "SOIC-16_L10.3-W7.5-H2.7-LS10.3-P1.27",
+          "type": "PCB3DLib",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "XBOXACHL"
+        }
+      ]
+    },
+    {
+      "name": "CRYSTAL-SMD_4P",
+      "description": "",
+      "designator": "",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "HY8MSMD3225FB1R30",
+        "Device": "HY8MSMD3225FB1R30",
+        "LCSC Part Name": "8MHz 12pF",
+        "Supplier Part": "C7275084"
+      },
+      "footprints": [
+        {
+          "name": "CRYSTAL-SMD_4P-L3.2-W2.5-BL",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "CRYSTAL-SMD_4P-L3.2-W2.5-BL",
+          "datafile_kind": "PCBLib",
+          "unique_id": "BZDOSCAH",
+          "status": "missing",
+          "matched_name": ""
+        },
+        {
+          "name": "CRYSTAL-SMD_4P",
+          "type": "PCBLIB",
+          "is_current": false,
+          "datafile_count": 1,
+          "datafile_entity": "CRYSTAL-SMD_4P",
+          "datafile_kind": "PCBLib",
+          "unique_id": "UEOUTEWR",
+          "status": "exact",
+          "matched_name": "CRYSTAL-SMD_4P"
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "OSC-SMD_4P-L3.2-W2.5-H1.0",
+          "type": "PCB3DLib",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "GJELRJKV"
+        }
+      ]
+    },
+    {
+      "name": "TMP102_SOT563",
+      "description": "",
+      "designator": "U?",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "TMP102AQDRLRQ1",
+        "Device": "TMP102AQDRLRQ1",
+        "LCSC Part Name": "TMP102AQDRLRQ1",
+        "Supplier Part": "C130042",
+        "Manufacturer": "TI(????)",
+        "Manufacturer Part": "TMP102AQDRLRQ1",
+        "Supplier Footprint": "SOT-563",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://www.ti.com/cn/lit/gpn/tmp102-q1",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Supply Voltage": "1.4V~3.6V",
+        "Comment": "TMP102AQDRLRQ1"
+      },
+      "footprints": [
+        {
+          "name": "SOT-666-6_L1.6-W1.2-P0.50-LS1.6-BR",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "SOT-666-6_L1.6-W1.2-P0.50-LS1.6-BR",
+          "datafile_kind": "PCBLib",
+          "unique_id": "EDZMLUUT",
+          "status": "missing",
+          "matched_name": ""
+        },
+        {
+          "name": "TMP102_SOT563",
+          "type": "PCBLIB",
+          "is_current": false,
+          "datafile_count": 1,
+          "datafile_entity": "TMP102_SOT563",
+          "datafile_kind": "PCBLib",
+          "unique_id": "ODMMYAZV",
+          "status": "exact",
+          "matched_name": "TMP102_SOT563"
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "SOT-666-6P_L1.6-W1.2-H0.6-LS1.6-P0.50",
+          "type": "PCB3DLib",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "DFMLMZUF"
+        }
+      ]
+    },
+    {
+      "name": "STM32F103C8T6",
+      "description": "",
+      "designator": "U?",
+      "part_count": 1,
+      "parameters": {
+        "Manufacturer": "STMicroelectronics",
+        "Mfr. Part #": "STM32F103C8T6",
+        "LCSC Part #": "C8734",
+        "Package": "LQFP-48(7x7)",
+        "Key Attributes": "Medium-density performance line Arm-based 32-bit MCU with Flash, USB, CAN, timers, ADCs, com. interfaces",
+        "ComponentLink1Description": "Datasheet",
+        "ComponentLink1URL": "https://lcsc.com/datasheet/lcsc_datasheet_2302211130_STMicroelectronics-STM32F103C8T6_C8734.pdf",
+        "Comment": "STM32F103C8T6"
+      },
+      "footprints": [
+        {
+          "name": "STM32F103C8T6",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "STM32F103C8T6",
+          "datafile_kind": "PCBLib",
+          "unique_id": "FHQRQZGI",
+          "status": "exact",
+          "matched_name": "STM32F103C8T6"
+        }
+      ],
+      "other_model_links": []
+    },
+    {
+      "name": "module relay",
+      "description": "",
+      "designator": "*",
+      "part_count": 1,
+      "parameters": {
+        "Comment": "*"
+      },
+      "footprints": [],
+      "other_model_links": []
+    },
+    {
+      "name": "DIODE_1N4001",
+      "description": "",
+      "designator": "D?",
+      "part_count": 1,
+      "parameters": {
+        "Comment": "*"
+      },
+      "footprints": [
+        {
+          "name": "1N914",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "1N914",
+          "datafile_kind": "PCBLib",
+          "unique_id": "JDVZQZBU",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": []
+    },
+    {
+      "name": "Diode 1N4001",
+      "description": "1 Amp General Purpose Rectifier",
+      "designator": "D?",
+      "part_count": 1,
+      "parameters": {
+        "Published": "8-Jun-2000",
+        "LatestRevisionDate": "17-Jul-2002",
+        "LatestRevisionNote": "Re-released for DXP Platform.",
+        "DatasheetVersion": "1998",
+        "PackageVersion": "Aug-1999",
+        "PackageReference": "DO-41",
+        "Publisher": "Altium Limited",
+        "PackageDescription": "Diode, Axial; Body 5.2 x 2.7 mm (LxDia. max), Lead Dia. 0.86 mm (max)",
+        "Code_JEDEC": "DO-204-AL",
+        "ComponentLink1Description": "Manufacturer Link",
+        "ComponentLink1URL": "http://www.fairchildsemi.com/",
+        "ComponentLink2Description": "Datasheet",
+        "ComponentLink2URL": "http://www.fairchildsemi.com/ds/1N%2F1N4001.pdf",
+        "Comment": "Diode 1N4001",
+        "Created": "19/06/2002",
+        "Spice Prefix": "D",
+        "Netlist": "@DESIGNATOR %1 %2 @MODEL &\"AREA FACTOR\" &\"STARTING CONDITION\" ?\"INITIAL VOLTAGE\"ŽIC=@\"INITIAL VOLTAGE\"Ž ?TEMPERATUREŽTEMP=@TEMPERATUREŽ",
+        "Kind": "General",
+        "SubKind": "Diode",
+        "Area Factor": "",
+        "Starting Condition": "",
+        "Initial Voltage": "",
+        "Temperature": "",
+        "Type": "Diode",
+        "Tech": ""
+      },
+      "footprints": [
+        {
+          "name": "DO-41",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "DO-41",
+          "datafile_kind": "PCBLib",
+          "unique_id": "KVPBZJPH",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "1N4001",
+          "type": "SIM",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "XOQZNAXW"
+        },
+        {
+          "name": "1N4001",
+          "type": "SI",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "NYSTYSRL"
+        }
+      ]
+    },
+    {
+      "name": "W25Q32_SOP8",
+      "description": "",
+      "designator": "",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "W25Q32JVSNIQ",
+        "Device": "W25Q32JVSNIQ",
+        "LCSC Part Name": "W25Q32JVSNIQ",
+        "Supplier Part": "C5355146"
+      },
+      "footprints": [
+        {
+          "name": "SOP-8_L4.9-W3.9-P1.27-LS6.0-BL",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "SOP-8_L4.9-W3.9-P1.27-LS6.0-BL",
+          "datafile_kind": "PCBLib",
+          "unique_id": "TOCAQXRP",
+          "status": "missing",
+          "matched_name": ""
+        },
+        {
+          "name": "W25Q32_SOP8",
+          "type": "PCBLIB",
+          "is_current": false,
+          "datafile_count": 1,
+          "datafile_entity": "W25Q32_SOP8",
+          "datafile_kind": "PCBLib",
+          "unique_id": "NGPIQBLP",
+          "status": "exact",
+          "matched_name": "W25Q32_SOP8"
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "SOP-8_L4.9-W3.9-P1.27-LS6.0-BL-1",
+          "type": "PCB3DLib",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "ERGDJVWJ"
+        }
+      ]
+    },
+    {
+      "name": "Button_2pin",
+      "description": "",
+      "designator": "",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "28115181DM",
+        "Device": "28115181DM",
+        "LCSC Part Name": "28115181DM",
+        "Supplier Part": "C47121944"
+      },
+      "footprints": [
+        {
+          "name": "KEY-TH_28115181DM",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "KEY-TH_28115181DM",
+          "datafile_kind": "PCBLib",
+          "unique_id": "SDITQENL",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": []
+    },
+    {
+      "name": "MOSFET-N_1",
+      "description": "N-Channel MOSFET",
+      "designator": "Q?",
+      "part_count": 1,
+      "parameters": {
+        "Published": "8-Jun-2000",
+        "LatestRevisionDate": "17-Jul-2002",
+        "LatestRevisionNote": "Re-released for DXP Platform.",
+        "PackageVersion": "1995/1996",
+        "PackageReference": "E3",
+        "Publisher": "Altium Limited",
+        "PackageDescription": "TO, Flat Index; 3 In-Line, Axial Leads; Body Dia. 4.6mm; Lead Dia. 0.5 mm (max)",
+        "Comment": "MOSFET-N",
+        "Spice Prefix": "M",
+        "Netlist": "@DESIGNATOR %1 %2 %3 %3 @MODEL ?LENGTHŽL=@LENGTHŽ ?WIDTHŽW=@WIDTHŽ ?\"DRAIN AREA\"ŽAD=@\"DRAIN AREA\"Ž ?\"SOURCE AREA\"ŽAS=@\"SOURCE AREA\"Ž ?\"DRAIN PERIMETER\"ŽPD=@\"DRAIN PERIMETER\"Ž ?\"SOURCE PERIMETER\"ŽPS=@\"SOURCE PERIMETER\"Ž ?NRDŽNRD=@NRDŽ ?NRSŽNRS=@NRSŽ &\"STARTING CONDITION\" ?\"INITIAL D-S VOLTAGE\"ŽIC=@\"INITIAL D-S VOLTAGE\", @\"INITIAL G-S VOLTAGE\", @\"INITIAL B-S VOLTAGE\"Ž ?TEMPERATUREŽTEMP=@TEMPERATUREŽ",
+        "Kind": "Transistor",
+        "SubKind": "MOSFET",
+        "Length": "",
+        "Width": "",
+        "Drain Area": "",
+        "Source Area": "",
+        "Drain Perimeter": "",
+        "Source Perimeter": "",
+        "Nrd": "",
+        "Nrs": "",
+        "Starting Condition": "",
+        "Initial D-S Voltage": "",
+        "Initial G-S Voltage": "",
+        "Initial B-S Voltage": "",
+        "Temperature": ""
+      },
+      "footprints": [
+        {
+          "name": "E3",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "E3",
+          "datafile_kind": "PCBLib",
+          "unique_id": "IMFLBYOJ",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "NMOS",
+          "type": "SIM",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "WIARRKYI"
+        }
+      ]
+    },
+    {
+      "name": "MAX3485CSA",
+      "description": "",
+      "designator": "U?",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "MAX3485CSA",
+        "Device": "MAX3485CSA",
+        "LCSC Part Name": "MAX3485CSA",
+        "Supplier Part": "C3212488",
+        "Manufacturer": "ADI(???)/MAXIM(??)",
+        "Manufacturer Part": "MAX3485CSA",
+        "Supplier Footprint": "SOIC-8",
+        "JLCPCB Part Class": "Extended Part",
+        "Datasheet": "https://atta.szlcsc.com/upload/public/pdf/source/20180126/C143449_15169559059961308968.pdf",
+        "Supplier": "LCSC",
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Comment": "MAX3485CSA"
+      },
+      "footprints": [
+        {
+          "name": "MAX3485CSA",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "MAX3485CSA",
+          "datafile_kind": "PCBLib",
+          "unique_id": "HPERGJOQ",
+          "status": "exact",
+          "matched_name": "MAX3485CSA"
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "SO-8_L4.9-W3.9-P1.27-LS6.0-BL",
+          "type": "PCB3DLib",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "VVVLBEHV"
+        }
+      ]
+    },
+    {
+      "name": "C1815_TO92",
+      "description": "",
+      "designator": "Q?",
+      "part_count": 1,
+      "parameters": {
+        "Comment": "*"
+      },
+      "footprints": [
+        {
+          "name": "c1815_TO92",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "c1815_TO92",
+          "datafile_kind": "PCBLib",
+          "unique_id": "MXTETVBM",
+          "status": "exact",
+          "matched_name": "c1815_TO92"
+        }
+      ],
+      "other_model_links": []
+    },
+    {
+      "name": "ASM117_3.3",
+      "description": "",
+      "designator": "*",
+      "part_count": 1,
+      "parameters": {
+        "Comment": "*"
+      },
+      "footprints": [],
+      "other_model_links": []
+    },
+    {
+      "name": "XH254_6P",
+      "description": "",
+      "designator": "",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "WAFER-XH254Z-6A",
+        "Device": "WAFER-XH254Z-6A",
+        "LCSC Part Name": "WAFER-XH254Z-6A",
+        "Supplier Part": "C7432686"
+      },
+      "footprints": [
+        {
+          "name": "XH254_6P",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "XH254_6P",
+          "datafile_kind": "PCBLib",
+          "unique_id": "OFGVZUBI",
+          "status": "exact",
+          "matched_name": "XH254_6P"
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "CONN-TH_XH2.54-6P",
+          "type": "PCB3DLib",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "CCBZSFWA"
+        }
+      ]
+    },
+    {
+      "name": "N_MOSFET",
+      "description": "",
+      "designator": "",
+      "part_count": 1,
+      "parameters": {
+        "Comment": "*"
+      },
+      "footprints": [
+        {
+          "name": "MOSFET_IRFZ44_TO220",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "MOSFET_IRFZ44_TO220",
+          "datafile_kind": "PCBLib",
+          "unique_id": "XAEMXOLK",
+          "status": "exact",
+          "matched_name": "MOSFET_IRFZ44_TO220"
+        }
+      ],
+      "other_model_links": []
+    },
+    {
+      "name": "MOSFET-N",
+      "description": "N-Channel MOSFET",
+      "designator": "Q?",
+      "part_count": 1,
+      "parameters": {
+        "Published": "8-Jun-2000",
+        "LatestRevisionDate": "17-Jul-2002",
+        "LatestRevisionNote": "Re-released for DXP Platform.",
+        "PackageVersion": "1995/1996",
+        "PackageReference": "E3",
+        "Publisher": "Altium Limited",
+        "PackageDescription": "TO, Flat Index; 3 In-Line, Axial Leads; Body Dia. 4.6mm; Lead Dia. 0.5 mm (max)",
+        "Comment": "MOSFET-N",
+        "Spice Prefix": "M",
+        "Netlist": "@DESIGNATOR %1 %2 %3 %3 @MODEL ?LENGTHŽL=@LENGTHŽ ?WIDTHŽW=@WIDTHŽ ?\"DRAIN AREA\"ŽAD=@\"DRAIN AREA\"Ž ?\"SOURCE AREA\"ŽAS=@\"SOURCE AREA\"Ž ?\"DRAIN PERIMETER\"ŽPD=@\"DRAIN PERIMETER\"Ž ?\"SOURCE PERIMETER\"ŽPS=@\"SOURCE PERIMETER\"Ž ?NRDŽNRD=@NRDŽ ?NRSŽNRS=@NRSŽ &\"STARTING CONDITION\" ?\"INITIAL D-S VOLTAGE\"ŽIC=@\"INITIAL D-S VOLTAGE\", @\"INITIAL G-S VOLTAGE\", @\"INITIAL B-S VOLTAGE\"Ž ?TEMPERATUREŽTEMP=@TEMPERATUREŽ",
+        "Kind": "Transistor",
+        "SubKind": "MOSFET",
+        "Length": "",
+        "Width": "",
+        "Drain Area": "",
+        "Source Area": "",
+        "Drain Perimeter": "",
+        "Source Perimeter": "",
+        "Nrd": "",
+        "Nrs": "",
+        "Starting Condition": "",
+        "Initial D-S Voltage": "",
+        "Initial G-S Voltage": "",
+        "Initial B-S Voltage": "",
+        "Temperature": ""
+      },
+      "footprints": [
+        {
+          "name": "E3",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "E3",
+          "datafile_kind": "PCBLib",
+          "unique_id": "SDFTQHWA",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "NMOS",
+          "type": "SIM",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "HVNQRBBE"
+        }
+      ]
+    },
+    {
+      "name": "INDUCTOR",
+      "description": "",
+      "designator": "L?",
+      "part_count": 1,
+      "parameters": {
+        "Comment": "*"
+      },
+      "footprints": [
+        {
+          "name": "Inductor",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "Inductor",
+          "datafile_kind": "PCBLib",
+          "unique_id": "WJDSSXOA",
+          "status": "exact",
+          "matched_name": "Inductor"
+        }
+      ],
+      "other_model_links": []
+    },
+    {
+      "name": "2N3904_1",
+      "description": "NPN General Purpose Amplifier",
+      "designator": "Q?",
+      "part_count": 1,
+      "parameters": {
+        "Published": "8-Jun-2000",
+        "LatestRevisionDate": "15-Jan-2003",
+        "LatestRevisionNote": "PCB Footprint 'BCY-W3/D4.7' replaced",
+        "DatasheetVersion": "1997",
+        "PackageVersion": "Sep-1998",
+        "PackageReference": "TO-92A",
+        "Publisher": "Altium Limited",
+        "PackageDescription": "TO, Flat Index; 3 In-Line, Axial Leads; Body Dia. 4.5mm; Leads 0.51 x 0.48 mm (max)",
+        "ComponentLink1Description": "Manufacturer Link",
+        "ComponentLink1URL": "http://www.fairchildsemi.com/",
+        "ComponentLink2Description": "Datasheet",
+        "ComponentLink2URL": "http://www.fairchildsemi.com/ds/2N%2F2N3904.pdf",
+        "Comment": "2N3904",
+        "Created": "22/02/2000",
+        "Spice Prefix": "Q",
+        "Netlist": "@DESIGNATOR %1 %2 %3 @MODEL &\"AREA FACTOR\" &\"STARTING CONDITION\" ?\"INITIAL B-E VOLTAGE\"ŽIC=@\"INITIAL B-E VOLTAGE\", @\"INITIAL C-E VOLTAGE\"Ž ?TEMPERATUREŽTEMP=@TEMPERATUREŽ",
+        "Kind": "Transistor",
+        "SubKind": "BJT",
+        "Area Factor": "",
+        "Starting Condition": "",
+        "Initial B-E Voltage": "",
+        "Initial C-E Voltage": "",
+        "Temperature": "",
+        "Type": "BJT",
+        "Tech": ""
+      },
+      "footprints": [
+        {
+          "name": "TO-92A",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "TO-92A",
+          "datafile_kind": "PCBLib",
+          "unique_id": "JRMVNSAA",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "2N3904",
+          "type": "SIM",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "YPNGKCAQ"
+        },
+        {
+          "name": "2N3904",
+          "type": "SI",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "KKVWLEXV"
+        }
+      ]
+    },
+    {
+      "name": "npn_smd",
+      "description": "TRANS NPN 25V 1.5A SOT23",
+      "designator": "Q?",
+      "part_count": 1,
+      "parameters": {
+        "Manufacturer": "MDD(Microdiode Semiconductor)",
+        "Mfr. Part #": "SS8050",
+        "HNR Description": "25V 300mW 120@100mA,1V 1.5A NPN SOT-23 Bipolar (BJT) ROHS",
+        "Package": "SOT-23",
+        "Value": "NPN 1.5A",
+        "In Process": "Yes",
+        "Process Type": "SMT",
+        "Supplier 1": "LCSC",
+        "LCSC Part #": "C431710",
+        "Comment": "SS8050"
+      },
+      "footprints": [
+        {
+          "name": "SOT23-3",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "SOT23-3",
+          "datafile_kind": "PCBLib",
+          "unique_id": "MWLDXVLK",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": []
+    },
+    {
+      "name": "LCD16*2",
+      "description": "",
+      "designator": "",
+      "part_count": 1,
+      "parameters": {
+        "Symbol": "ZX-PZ2.54-1-16PZZ",
+        "Device": "ZX-PZ2.54-1-16PZZ"
+      },
+      "footprints": [
+        {
+          "name": "HDR-TH_16P-P2.54-V-M-2",
+          "type": "PCBLIB",
+          "is_current": true,
+          "datafile_count": 1,
+          "datafile_entity": "HDR-TH_16P-P2.54-V-M-2",
+          "datafile_kind": "PCBLib",
+          "unique_id": "COYQQDWP",
+          "status": "missing",
+          "matched_name": ""
+        }
+      ],
+      "other_model_links": [
+        {
+          "name": "HDR-TH_16P-P2.54-V-M-2",
+          "type": "PCB3DLib",
+          "is_current": true,
+          "datafile_count": 0,
+          "datafile_entity": "",
+          "datafile_kind": "",
+          "unique_id": "QDDVGEFQ"
+        }
+      ]
+    },
+    {
+      "name": "lerd",
+      "description": "",
+      "designator": "*",
+      "part_count": 1,
+      "parameters": {
+        "Comment": "*"
+      },
+      "footprints": [],
+      "other_model_links": []
+    }
+  ],
+  "footprints": [
+    {
+      "name": "LCD16*2",
+      "description": "",
+      "record_counts": {
+        "PcbPad": 16,
+        "PcbRegion": 17,
+        "PcbTrack": 8
+      },
+      "pad_count": 16,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "SOT-223",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 1,
+        "PcbComponentBody": 1,
+        "PcbPad": 4,
+        "PcbTrack": 4
+      },
+      "pad_count": 4,
+      "component_body_count": 1,
+      "models_3d": [
+        {
+          "id": "{EF2EB18E-9CCC-4A0E-9C3D-EF741B5AD574}",
+          "name": "CircuitWorks-SOT-223.STEP",
+          "embedded": true,
+          "checksum": "1164442936",
+          "rotation_x": "90.000",
+          "rotation_y": "0.000",
+          "rotation_z": "270.000",
+          "offset_z": "0mil"
+        }
+      ]
+    },
+    {
+      "name": "Inductor",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 3,
+        "PcbComponentBody": 1,
+        "PcbPad": 2,
+        "PcbTrack": 2
+      },
+      "pad_count": 2,
+      "component_body_count": 1,
+      "models_3d": [
+        {
+          "id": "{8B956444-C6DF-4658-94AF-FE621D39162A}",
+          "name": "inductor 10x12.STEP",
+          "embedded": true,
+          "checksum": "2865792446",
+          "rotation_x": "90.000",
+          "rotation_y": "0.000",
+          "rotation_z": "-90.000",
+          "offset_z": "211.9152mil"
+        }
+      ]
+    },
+    {
+      "name": "PCF8574T",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 3,
+        "PcbPad": 16,
+        "PcbRegion": 33,
+        "PcbTrack": 8
+      },
+      "pad_count": 16,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "XH254_6P",
+      "description": "",
+      "record_counts": {
+        "PcbPad": 6,
+        "PcbRegion": 9,
+        "PcbTrack": 20
+      },
+      "pad_count": 6,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "c1815_TO92",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 1,
+        "PcbPad": 3,
+        "PcbTrack": 1
+      },
+      "pad_count": 3,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "MAX3485CSA",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 2,
+        "PcbPad": 8,
+        "PcbRegion": 17,
+        "PcbTrack": 6
+      },
+      "pad_count": 8,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "LM2596S-5.0",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 2,
+        "PcbPad": 6,
+        "PcbRegion": 12,
+        "PcbTrack": 22
+      },
+      "pad_count": 6,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "W25Q32_SOP8",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 3,
+        "PcbPad": 8,
+        "PcbRegion": 17,
+        "PcbTrack": 9
+      },
+      "pad_count": 8,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "DIODE_1N4001",
+      "description": "",
+      "record_counts": {
+        "PcbPad": 2,
+        "PcbTrack": 5
+      },
+      "pad_count": 2,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "STM32F103C8T6",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 4,
+        "PcbComponentBody": 1,
+        "PcbPad": 48,
+        "PcbRegion": 97,
+        "PcbTrack": 9
+      },
+      "pad_count": 48,
+      "component_body_count": 1,
+      "models_3d": [
+        {
+          "id": "{0EE33FCD-8974-4BD6-A9CE-9799F11D2AD3}",
+          "name": "User Library-STM32F103C8T6.STEP",
+          "embedded": true,
+          "checksum": "3337719711",
+          "rotation_x": "90.000",
+          "rotation_y": "0.000",
+          "rotation_z": "0.000",
+          "offset_z": "0mil"
+        }
+      ]
+    },
+    {
+      "name": "TMP102_SOT563",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 2,
+        "PcbPad": 6,
+        "PcbRegion": 7,
+        "PcbTrack": 6
+      },
+      "pad_count": 6,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "CRYSTAL-SMD_4P",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 1,
+        "PcbPad": 4,
+        "PcbRegion": 5,
+        "PcbTrack": 10
+      },
+      "pad_count": 4,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "shaff_keyboard",
+      "description": "",
+      "record_counts": {
+        "PcbArc": 9,
+        "PcbPad": 2,
+        "PcbRegion": 9,
+        "PcbTrack": 8
+      },
+      "pad_count": 2,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "MOSFET_IRFZ44_TO220",
+      "description": "",
+      "record_counts": {
+        "PcbPad": 3,
+        "PcbTrack": 6
+      },
+      "pad_count": 3,
+      "component_body_count": 0,
+      "models_3d": []
+    },
+    {
+      "name": "CONN 1x4P 2.54 Screw",
+      "description": "",
+      "record_counts": {
+        "PcbComponentBody": 1,
+        "PcbPad": 4,
+        "PcbRegion": 25,
+        "PcbTrack": 29
+      },
+      "pad_count": 4,
+      "component_body_count": 1,
+      "models_3d": [
+        {
+          "id": "{6A32CAA1-978B-4A27-B832-074E788BC7D8}",
+          "name": "KF128-2.54-4P.step",
+          "embedded": true,
+          "checksum": "1904702317",
+          "rotation_x": "0.000",
+          "rotation_y": "0.000",
+          "rotation_z": "0.000",
+          "offset_z": "0mil"
+        }
+      ]
+    },
+    {
+      "name": "Alu_Cap_SMD,D5xL5.4mm",
+      "description": "",
+      "record_counts": {
+        "PcbPad": 2,
+        "PcbRegion": 9,
+        "PcbTrack": 14
+      },
+      "pad_count": 2,
+      "component_body_count": 0,
+      "models_3d": []
+    }
+  ]
+}

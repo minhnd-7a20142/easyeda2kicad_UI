@@ -1,0 +1,10 @@
+.venv/
+.tools/
+**/__pycache__/
+*.py[cod]
+config/library-targets.local.json
+*.bak
+vendor/EasyEDALoader/EasyEDA-Loader/Assemblies/
+vendor/EasyEDALoader/EasyEDA-Loader/bin/
+vendor/EasyEDALoader/EasyEDA-Loader/obj/
+
