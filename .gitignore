@@ -8,4 +8,9 @@ vendor/EasyEDALoader/EasyEDA-Loader/Assemblies/
 vendor/EasyEDALoader/EasyEDA-Loader/bin/
 vendor/EasyEDALoader/EasyEDA-Loader/obj/
 release/
+server/.env
+server/data/
+server/secrets/
+server/**/*.sqlite3
+server/**/*.db
 

@@ -1,0 +1,21 @@
+services:
+  easyeda-loader:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - "${LIBRARY_REPO_HOST_PATH}:/data/library"
+      - "./data:/data/app"
+      - "${GIT_SSH_HOST_DIR}:/home/appuser/.ssh:ro"
+    environment:
+      LIBRARY_REPO_PATH: /data/library
+      SERVER_DATA_DIR: /data/app
+      GIT_SSH_COMMAND: "ssh -i /home/appuser/.ssh/id_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/home/appuser/.ssh/known_hosts"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

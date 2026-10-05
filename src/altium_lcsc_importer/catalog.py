@@ -72,6 +72,12 @@ def update_catalog(path: Path, part: ConvertedPart, schlib: Path, pcblib: Path) 
             target_row = row_index
             break
 
+    def portable_library_path(library: Path) -> str:
+        try:
+            return library.resolve().relative_to(path.parent.resolve()).as_posix()
+        except ValueError:
+            return library.name
+
     values = {
         "Imported At": datetime.now(),
         "LCSC Part #": part.lcsc,
@@ -81,8 +87,8 @@ def update_catalog(path: Path, part: ConvertedPart, schlib: Path, pcblib: Path) 
         "Package / Footprint": part.footprint_name,
         "Symbol Name": part.symbol_name,
         "3D Model": part.model_name if part.has_3d else "",
-        "SchLib Path": str(schlib),
-        "PcbLib Path": str(pcblib),
+        "SchLib Path": portable_library_path(schlib),
+        "PcbLib Path": portable_library_path(pcblib),
         "EasyEDA UUID": part.easyeda_uuid,
         "Footprint UUID": part.footprint_uuid,
         "Source URL": f"https://easyeda.com/component/{part.easyeda_uuid}",

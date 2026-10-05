@@ -41,6 +41,7 @@ class LibraryImporter:
         *,
         duplicate_mode: str = "skip",
         include_3d: bool = True,
+        backup_existing: bool = True,
     ) -> ImportResult:
         schlib_path = schlib_path.resolve()
         pcblib_path = pcblib_path.resolve()
@@ -105,12 +106,13 @@ class LibraryImporter:
             AltiumSchLib(temp_sch)
             AltiumPcbLib(temp_pcb)
 
-            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            for destination in (schlib_path, pcblib_path):
-                if destination.exists():
-                    backup = destination.with_name(f"{destination.name}.{stamp}.bak")
-                    shutil.copy2(destination, backup)
-                    backups.append(backup)
+            if backup_existing:
+                stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                for destination in (schlib_path, pcblib_path):
+                    if destination.exists():
+                        backup = destination.with_name(f"{destination.name}.{stamp}.bak")
+                        shutil.copy2(destination, backup)
+                        backups.append(backup)
             os.replace(temp_sch, schlib_path)
             os.replace(temp_pcb, pcblib_path)
             update_catalog(catalog_path, part, schlib_path, pcblib_path)

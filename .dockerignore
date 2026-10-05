@@ -1,0 +1,13 @@
+.git
+.venv
+.tools
+**/__pycache__
+**/*.pyc
+config/*.local.json
+outputs
+plugin-dist
+release
+server/.env
+server/data
+server/secrets
+vendor
