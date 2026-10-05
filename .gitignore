@@ -7,4 +7,5 @@ config/library-targets.local.json
 vendor/EasyEDALoader/EasyEDA-Loader/Assemblies/
 vendor/EasyEDALoader/EasyEDA-Loader/bin/
 vendor/EasyEDALoader/EasyEDA-Loader/obj/
+release/
 
