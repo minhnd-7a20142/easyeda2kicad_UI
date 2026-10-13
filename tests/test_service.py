@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from altium_monkey import AltiumPcbLib, AltiumSchLib
+
+from altium_lcsc_importer.service import LibraryImporter
+
+
+def _payload() -> dict:
+    return {
+        "result": {
+            "title": "HLK-PM01",
+            "uuid": "component-id",
+            "lcsc": {"number": "C209903"},
+            "description": "AC/DC power module",
+            "dataStr": {
+                "head": {
+                    "c_para": {
+                        "pre": "U?",
+                        "Manufacturer Part": "HLK-PM01",
+                        "Manufacturer": "HI-LINK",
+                        "package": "PWRM-TH_HLK-PM01",
+                    }
+                },
+                "shape": [],
+            },
+            "packageDetail": {
+                "title": "PWRM-TH_HLK-PM01",
+                "uuid": "footprint-id",
+                "dataStr": {
+                    "BBox": {"x": 0, "y": 0, "width": 20, "height": 20},
+                    "shape": ["PAD~RECT~10~10~4~8~1~~1~2~~0~pad~0~~Y~0"],
+                },
+            },
+        }
+    }
+
+
+class _FakeApi:
+    def get_component(self, _lcsc: str) -> dict:
+        return _payload()
+
+    def download_step(self, _model_uuid: str) -> bytes:
+        raise AssertionError("No 3D model is expected in this fixture")
+
+
+class ImportRepairTests(unittest.TestCase):
+    def test_missing_symbol_is_restored_without_rewriting_existing_footprint(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:
+            root = Path(temp_dir)
+            schlib_path = root / "CustomLib1.SchLib"
+            pcblib_path = root / "CustomLib1.PcbLib"
+            catalog_path = root / "Library_Catalog.db"
+            importer = LibraryImporter(api=_FakeApi())
+
+            first = importer.import_part(
+                "C209903",
+                schlib_path,
+                pcblib_path,
+                catalog_path,
+                include_3d=False,
+            )
+            self.assertEqual(first.status, "imported")
+
+            schlib = AltiumSchLib(schlib_path)
+            self.assertTrue(schlib.remove_symbol("HLK-PM01"))
+            schlib.save(schlib_path)
+            footprint_hash = hashlib.sha256(pcblib_path.read_bytes()).digest()
+
+            repaired = importer.import_part(
+                "C209903",
+                schlib_path,
+                pcblib_path,
+                catalog_path,
+                include_3d=False,
+            )
+
+            self.assertEqual(repaired.status, "imported")
+            self.assertIn("SchLib", repaired.message)
+            self.assertIsNotNone(AltiumSchLib(schlib_path).get_symbol("HLK-PM01"))
+            self.assertIsNotNone(
+                AltiumPcbLib(pcblib_path).find_footprint("PWRM-TH_HLK-PM01")
+            )
+            self.assertEqual(hashlib.sha256(pcblib_path.read_bytes()).digest(), footprint_hash)
+
+
+if __name__ == "__main__":
+    unittest.main()

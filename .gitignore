@@ -3,6 +3,8 @@
 **/__pycache__/
 *.py[cod]
 config/library-targets.local.json
+Library_Catalog.db
+Library_Catalog.db-*
 *.bak
 vendor/EasyEDALoader/EasyEDA-Loader/Assemblies/
 vendor/EasyEDALoader/EasyEDA-Loader/bin/

@@ -1,5 +1,17 @@
 # EasyEDALoader với thư viện đích tùy chọn
 
+## Hardware Git Manager
+
+Repo có thêm giao diện chuyên quản lý version cho project phần cứng/Altium bằng GitHub:
+
+```text
+Hardware-Git-Manager\Chay-Hardware-Git-Manager.cmd
+```
+
+Tool có thể quét `.PrjPcb`, phát hiện thư viện nằm ngoài project, cảnh báo file lớn,
+tạo `.gitignore` dành cho Altium, tạo repository GitHub private, pull, commit/push và
+clone project sang máy mới. Xem hướng dẫn tại `Hardware-Git-Manager\README.md`.
+
 Repo này cài bản **EasyEDALoader v1.0.1 đã bổ sung chọn thư viện đích** vào Altium Designer. Các chức năng tìm linh kiện, tạo symbol, footprint và tải model 3D của plugin gốc vẫn được giữ nguyên.
 
 ## Cài trên máy mới
