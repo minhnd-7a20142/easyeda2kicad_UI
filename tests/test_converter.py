@@ -13,17 +13,18 @@ if str(SRC) not in sys.path:
 from altium_monkey import Rotation90
 
 from altium_lcsc_importer.converter import (
-    ALTIUM_SYMBOL_BORDER_COLOR,
     ALTIUM_SYMBOL_BODY_COLOR,
     ConvertedPart,
     EasyEdaConverter,
-    _layout_symbol_pins,
 )
 
 
 class _CapturedSymbol:
     def __init__(self) -> None:
         self.rectangles: list[tuple[tuple, dict]] = []
+        self.round_rectangles: list[tuple[tuple, dict]] = []
+        self.polylines: list[tuple[tuple, dict]] = []
+        self.ellipses: list[tuple[tuple, dict]] = []
         self.pins = []
 
     def add_designator(self, *args, **kwargs) -> None:
@@ -34,6 +35,21 @@ class _CapturedSymbol:
 
     def add_rectangle(self, *args, **kwargs) -> None:
         self.rectangles.append((args, kwargs))
+
+    def add_round_rectangle(self, *args, **kwargs) -> None:
+        self.round_rectangles.append((args, kwargs))
+
+    def add_polyline(self, *args, **kwargs) -> None:
+        self.polylines.append((args, kwargs))
+
+    def add_ellipse(self, *args, **kwargs) -> None:
+        self.ellipses.append((args, kwargs))
+
+    def add_polygon(self, *args, **kwargs) -> None:
+        pass
+
+    def add_label(self, *args, **kwargs) -> None:
+        pass
 
     def add_pin(self, pin) -> None:
         self.pins.append(pin)
@@ -76,51 +92,12 @@ class _CapturedPcbLib:
 
 
 class ConverterSymbolTests(unittest.TestCase):
-    def test_layout_matches_easyeda_loader_grid_algorithm(self) -> None:
+    def test_rectangular_symbol_keeps_easyeda_geometry_and_gets_yellow_body(self) -> None:
         data = {
             "head": {"x": 400, "y": 300},
+            "BBox": {"x": 315, "y": 195, "width": 170, "height": 210},
             "shape": [
-                "R~325~205~2~2~150~190~#880000~1~0~none~body~0~",
-                "R~350~220~2~2~20~20~#880000~1~0~none~detail~0~",
-                (
-                    "P~show~0~1~315~265~180~pin~0^^315~265^^M315,265h10~#880000"
-                    "^^1~328.7~269~0~LNA_IN~start~~~#0000FF"
-                    "^^1~324.5~264~0~1~end~~~#0000FF"
-                ),
-                (
-                    "P~show~0~24~485~265~0~pin~0^^485~265^^M485,265h-10~#880000"
-                    "^^1~471.3~269~0~SPIQ~end~~~#0000FF"
-                    "^^1~475.5~264~0~24~start~~~#0000FF"
-                ),
-                (
-                    "P~show~0~25~435~195~90~pin~0^^435~195^^M435,195v10~#880000"
-                    "^^1~437~208.7~270~GPIO18~end~~~#0000FF"
-                    "^^1~434~204.5~270~25~start~~~#0000FF"
-                ),
-                (
-                    "P~show~0~16~435~405~270~pin~0^^435~405^^M435,405v-10~#880000"
-                    "^^1~438~392~270~GPIO10~start~~~#0000FF"
-                    "^^1~434~394.5~270~16~end~~~#0000FF"
-                ),
-            ],
-        }
-        width, height, placed = _layout_symbol_pins(data["shape"])
-        self.assertEqual((width, height), (1000, 1000))
-        self.assertEqual(
-            [(pin["designator"], x, y, orientation) for pin, x, y, orientation in placed],
-            [
-                ("25", 400, 1000, Rotation90.DEG_90),
-                ("1", 0, 500, Rotation90.DEG_180),
-                ("24", 1000, 500, Rotation90.DEG_0),
-                ("16", 400, 0, Rotation90.DEG_270),
-            ],
-        )
-
-    def test_symbol_uses_easyeda_loader_body_and_pin_format(self) -> None:
-        data = {
-            "head": {"x": 400, "y": 300},
-            "shape": [
-                "R~325~205~2~2~150~190~#880000~1~0~none~body~0~",
+                "R~325~205~0~0~150~190~#880000~1~0~none~body~0~",
                 (
                     "P~show~0~1~315~265~180~pin~0^^315~265^^M315,265h10~#880000"
                     "^^1~328.7~269~0~LNA_IN~start~~~#0000FF"
@@ -134,16 +111,55 @@ class ConverterSymbolTests(unittest.TestCase):
         EasyEdaConverter(lambda _: b"")._convert_symbol(data, schlib, part, "parts.PcbLib", {})
 
         rectangle_args, rectangle_options = schlib.symbol.rectangles[0]
-        self.assertEqual(rectangle_args, (0, 200, 900, 0))
-        self.assertEqual(rectangle_options["color"], ALTIUM_SYMBOL_BORDER_COLOR)
+        self.assertEqual(rectangle_args, (-750, 950, 750, -950))
+        self.assertEqual(rectangle_options["color"], 0x000088)
         self.assertEqual(rectangle_options["area_color"], ALTIUM_SYMBOL_BODY_COLOR)
         self.assertTrue(rectangle_options["is_solid"])
 
         pins = schlib.symbol.pins
         self.assertEqual(len(pins), 1)
         self.assertEqual(pins[0].orientation, Rotation90.DEG_180)
-        self.assertEqual(pins[0].length_mils, 200.0)
-        self.assertEqual((pins[0].location.x, pins[0].location.y), (0, 10))
+        self.assertEqual(pins[0].length_mils, 100.0)
+        self.assertEqual((pins[0].location.x, pins[0].location.y), (-75, 35))
+
+    def test_switch_symbol_preserves_easyeda_lines_contacts_and_pin_positions(self) -> None:
+        data = {
+            "head": {"x": 400, "y": 300},
+            "BBox": {"x": 368, "y": 290, "width": 64, "height": 27},
+            "shape": [
+                "P~show~0~2~430~300~0~p2~0^^430~300^^M 430 300 h -10~#880000^^0~418~303~0~B~end~~~#0000FF^^1~420~299~0~2~start~~~#0000FF",
+                "P~show~0~1~370~300~180~p1~0^^370~300^^M 370 300 h 10~#880000^^0~382~303~0~A~start~~~#0000FF^^1~380~299~0~1~end~~~#0000FF",
+                "PL~420 300 411 300~#880000~1~0~none~l1~0",
+                "PL~380 300 386 300 390 300~#880000~1~0~none~l2~0",
+                "E~409~300~1.5~1.5~#880000~1~0~none~e1~0",
+                "E~392~300~1.5~1.5~#880000~1~0~none~e2~0",
+                "PL~391 298 408 293~#880000~1~0~none~arm~0",
+                "PL~380 310 420 310~#880000~1~0~none~bottom~0",
+                "P~show~0~3~370~310~180~p3~0^^370~310^^M 370 310 h 10~#880000^^0~382~313~0~3~start~~~#0000FF^^1~380~309~0~3~end~~~#0000FF",
+                "P~show~0~4~430~310~0~p4~0^^430~310^^M 430 310 h -10~#880000^^0~418~313~0~4~end~~~#0000FF^^1~420~309~0~4~start~~~#0000FF",
+                "PL~400 310 400 313~#880000~1~0~none~g1~0",
+                "PL~395 313 405 313~#880000~1~0~none~g2~0",
+                "PL~396 315 404 315~#880000~1~0~none~g3~0",
+                "PL~397 317 403 317~#880000~1~0~none~g4~0",
+            ],
+        }
+        part = ConvertedPart("C398057", "TS6643ZJ", "", "", "TS6643ZJ", "SW", "", "")
+        schlib = _CapturedSchLib()
+
+        EasyEdaConverter(lambda _: b"")._convert_symbol(data, schlib, part, "parts.PcbLib", {})
+
+        self.assertEqual(schlib.symbol.rectangles, [])
+        self.assertEqual(schlib.symbol.round_rectangles, [])
+        self.assertEqual(len(schlib.symbol.polylines), 8)
+        self.assertEqual(len(schlib.symbol.ellipses), 2)
+        arm_points = schlib.symbol.polylines[2][0][0]
+        self.assertEqual(arm_points, [(-90, 20), (80, 70)])
+        pins = {pin.designator: pin for pin in schlib.symbol.pins}
+        self.assertEqual((pins["1"].location.x, pins["1"].location.y), (-20, 0))
+        self.assertEqual(pins["1"].orientation, Rotation90.DEG_180)
+        self.assertEqual((pins["2"].location.x, pins["2"].location.y), (20, 0))
+        self.assertEqual(pins["2"].orientation, Rotation90.DEG_0)
+        self.assertTrue(all(pin.length_mils == 100.0 for pin in pins.values()))
 
 
 class ConverterFootprintTests(unittest.TestCase):

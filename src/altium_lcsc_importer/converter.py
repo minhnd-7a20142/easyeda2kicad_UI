@@ -9,6 +9,8 @@ from typing import Any, Callable
 from altium_monkey import (
     AltiumPcbLib,
     AltiumSchLib,
+    ColorValue,
+    LineWidth,
     PadHoleShape,
     PadShape,
     PcbLayer,
@@ -22,8 +24,6 @@ from altium_monkey import (
 EASYEDA_UNIT_MILS = 10.0
 ALTIUM_SYMBOL_BORDER_COLOR = 0x000080
 ALTIUM_SYMBOL_BODY_COLOR = 0xB0FFFF
-ALTIUM_SYMBOL_GRID_MILS = 100
-ALTIUM_SYMBOL_PIN_LENGTH_MILS = 200
 
 
 @dataclass
@@ -157,88 +157,340 @@ def _parse_symbol_pin(raw: str) -> dict[str, Any]:
         raise ValueError("Dữ liệu pin EasyEDA không đầy đủ")
     settings = segments[0]
     name = segments[3]
+    designator = segments[4]
     return {
         "type": int(_float(settings[2])),
         "designator": settings[3],
         "source_x": _float(settings[4]),
         "source_y": _float(settings[5]),
+        "rotation": int(round(_float(settings[6]))) % 360,
+        "visible": settings[1].strip().lower() in {"show", "1", "true"},
+        "path": segments[2][0],
+        "pin_color": segments[2][1] if len(segments[2]) > 1 else "#880000",
         "name": name[4],
         "name_visible": name[0].strip().lower() in {"show", "1", "true"},
-        "name_rotation": int(round(_float(name[3]))) % 360,
-        "name_anchor": name[5].strip().lower(),
+        "name_color": name[8] if len(name) > 8 else "#0000FF",
+        "designator_visible": designator[0].strip().lower() in {"show", "1", "true"},
+        "designator_color": designator[8] if len(designator) > 8 else "#0000FF",
     }
 
 
-def _layout_symbol_pins(
-    raw_shapes: list[str],
-    *,
-    width_margin: int = 8,
-    height_margin: int = 8,
-    grid_mils: int = ALTIUM_SYMBOL_GRID_MILS,
-) -> tuple[int, int, list[tuple[dict[str, Any], int, int, Rotation90]]]:
-    """Port of EasyEDA Loader's SymbolDrawing.LayoutPins algorithm."""
-    pins = [_parse_symbol_pin(raw) for raw in raw_shapes if raw.startswith("P~")]
-    groups: list[list[dict[str, Any]]] = [[], [], [], []]  # top, left, right, bottom
-    uncategorized: list[dict[str, Any]] = []
+_SVG_TOKEN = re.compile(
+    r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?"
+)
 
-    for pin in pins:
-        key = (pin["name_rotation"], pin["name_anchor"])
-        if key == (270, "end"):
-            groups[0].append(pin)
-        elif key == (0, "start"):
-            groups[1].append(pin)
-        elif key == (0, "end"):
-            groups[2].append(pin)
-        elif key == (270, "start"):
-            groups[3].append(pin)
+
+def _color(raw: str | None, default: int = ALTIUM_SYMBOL_BORDER_COLOR) -> int:
+    value = str(raw or "").strip()
+    if value.startswith("#") and len(value) == 7:
+        try:
+            return int(ColorValue.from_hex(value))
+        except ValueError:
+            pass
+    return default
+
+
+def _line_width(raw: str | int | float | None) -> LineWidth:
+    width = _float(raw, 1.0)
+    if width <= 0.5:
+        return LineWidth.SMALLEST
+    if width <= 1.0:
+        return LineWidth.SMALL
+    if width <= 2.0:
+        return LineWidth.MEDIUM
+    return LineWidth.LARGE
+
+
+def _pin_path_endpoint(path: str, fallback: tuple[float, float]) -> tuple[float, float]:
+    """Return the end of the simple SVG path used by EasyEDA pins."""
+    tokens = _SVG_TOKEN.findall(path or "")
+    x, y = fallback
+    command = ""
+    index = 0
+    try:
+        while index < len(tokens):
+            token = tokens[index]
+            if token.isalpha():
+                command = token
+                index += 1
+                continue
+            if command in {"M", "L"}:
+                x, y = float(tokens[index]), float(tokens[index + 1])
+                index += 2
+            elif command in {"m", "l"}:
+                x += float(tokens[index])
+                y += float(tokens[index + 1])
+                index += 2
+            elif command == "H":
+                x = float(tokens[index])
+                index += 1
+            elif command == "h":
+                x += float(tokens[index])
+                index += 1
+            elif command == "V":
+                y = float(tokens[index])
+                index += 1
+            elif command == "v":
+                y += float(tokens[index])
+                index += 1
+            else:
+                break
+    except (IndexError, ValueError):
+        return fallback
+    return x, y
+
+
+def _sample_svg_path(path: str, steps: int = 12) -> list[list[tuple[float, float]]]:
+    """Convert common EasyEDA SVG path commands into display polylines."""
+    tokens = _SVG_TOKEN.findall(path or "")
+    paths: list[list[tuple[float, float]]] = []
+    points: list[tuple[float, float]] = []
+    current = (0.0, 0.0)
+    start = current
+    command = ""
+    index = 0
+    last_cubic: tuple[float, float] | None = None
+    last_quad: tuple[float, float] | None = None
+
+    def take(count: int) -> list[float]:
+        nonlocal index
+        values = [float(value) for value in tokens[index : index + count]]
+        if len(values) != count:
+            raise ValueError("Đường SVG bị thiếu tọa độ")
+        index += count
+        return values
+
+    def absolute(x: float, y: float, relative: bool) -> tuple[float, float]:
+        return (current[0] + x, current[1] + y) if relative else (x, y)
+
+    def append(point: tuple[float, float]) -> None:
+        if not points:
+            points.append(current)
+        points.append(point)
+
+    try:
+        while index < len(tokens):
+            if tokens[index].isalpha():
+                command = tokens[index]
+                index += 1
+                if command in {"Z", "z"}:
+                    append(start)
+                    current = start
+                    command = ""
+                    continue
+            if not command:
+                continue
+            relative = command.islower()
+            operation = command.upper()
+            if operation == "M":
+                x, y = take(2)
+                target = absolute(x, y, relative)
+                if points:
+                    paths.append(points)
+                points = [target]
+                current = target
+                start = target
+                command = "l" if relative else "L"
+            elif operation == "L":
+                x, y = take(2)
+                target = absolute(x, y, relative)
+                append(target)
+                current = target
+            elif operation == "H":
+                x = take(1)[0]
+                target = (current[0] + x if relative else x, current[1])
+                append(target)
+                current = target
+            elif operation == "V":
+                y = take(1)[0]
+                target = (current[0], current[1] + y if relative else y)
+                append(target)
+                current = target
+            elif operation == "C":
+                x1, y1, x2, y2, x, y = take(6)
+                control1 = absolute(x1, y1, relative)
+                control2 = absolute(x2, y2, relative)
+                target = absolute(x, y, relative)
+                origin = current
+                for step in range(1, steps + 1):
+                    t = step / steps
+                    u = 1.0 - t
+                    append((
+                        u**3 * origin[0] + 3 * u**2 * t * control1[0] + 3 * u * t**2 * control2[0] + t**3 * target[0],
+                        u**3 * origin[1] + 3 * u**2 * t * control1[1] + 3 * u * t**2 * control2[1] + t**3 * target[1],
+                    ))
+                current = target
+                last_cubic = control2
+            elif operation == "S":
+                x2, y2, x, y = take(4)
+                control1 = (
+                    2 * current[0] - last_cubic[0],
+                    2 * current[1] - last_cubic[1],
+                ) if last_cubic else current
+                control2 = absolute(x2, y2, relative)
+                target = absolute(x, y, relative)
+                origin = current
+                for step in range(1, steps + 1):
+                    t = step / steps
+                    u = 1.0 - t
+                    append((
+                        u**3 * origin[0] + 3 * u**2 * t * control1[0] + 3 * u * t**2 * control2[0] + t**3 * target[0],
+                        u**3 * origin[1] + 3 * u**2 * t * control1[1] + 3 * u * t**2 * control2[1] + t**3 * target[1],
+                    ))
+                current = target
+                last_cubic = control2
+            elif operation in {"Q", "T"}:
+                if operation == "Q":
+                    qx, qy, x, y = take(4)
+                    control = absolute(qx, qy, relative)
+                else:
+                    x, y = take(2)
+                    control = (
+                        2 * current[0] - last_quad[0],
+                        2 * current[1] - last_quad[1],
+                    ) if last_quad else current
+                target = absolute(x, y, relative)
+                origin = current
+                for step in range(1, steps + 1):
+                    t = step / steps
+                    u = 1.0 - t
+                    append((
+                        u**2 * origin[0] + 2 * u * t * control[0] + t**2 * target[0],
+                        u**2 * origin[1] + 2 * u * t * control[1] + t**2 * target[1],
+                    ))
+                current = target
+                last_quad = control
+            elif operation == "A":
+                rx, ry, angle, large, sweep, x, y = take(7)
+                target = absolute(x, y, relative)
+                arc = _svg_arc(
+                    f"M {current[0]} {current[1]} A {rx} {ry} {angle} {int(large)} {int(sweep)} {target[0]} {target[1]}"
+                )
+                if arc is None:
+                    append(target)
+                else:
+                    cx, cy, radius, start_angle, end_angle, _ = arc
+                    for step in range(1, steps + 1):
+                        angle_radians = math.radians(start_angle + (end_angle - start_angle) * step / steps)
+                        append((cx + radius * math.cos(angle_radians), cy + radius * math.sin(angle_radians)))
+                current = target
+            else:
+                break
+
+            if operation not in {"C", "S"}:
+                last_cubic = None
+            if operation not in {"Q", "T"}:
+                last_quad = None
+    except (ValueError, IndexError):
+        return paths + ([points] if len(points) > 1 else [])
+    if len(points) > 1:
+        paths.append(points)
+    return paths
+
+
+def _shape_fill(raw: str | None) -> tuple[int, bool]:
+    value = str(raw or "").strip().lower()
+    if value in {"", "none", "transparent"}:
+        return 0xFFFFFF, False
+    return _color(value, 0xFFFFFF), True
+
+
+def _draw_symbol_graphic(
+    symbol: Any,
+    raw: str,
+    xy: Callable[[float, float], tuple[int, int]],
+) -> None:
+    parts = raw.split("~")
+    prefix = parts[0]
+    if prefix == "R":
+        x = _float(parts[1])
+        y = _float(parts[2])
+        corner1 = xy(x, y)
+        corner2 = xy(x + _float(parts[5]), y + _float(parts[6]))
+        options = {
+            "color": _color(parts[7]),
+            "area_color": ALTIUM_SYMBOL_BODY_COLOR,
+            "is_solid": True,
+            "line_width": _line_width(parts[8]),
+        }
+        radius_x = _float(parts[3]) * EASYEDA_UNIT_MILS
+        radius_y = _float(parts[4]) * EASYEDA_UNIT_MILS
+        if radius_x > 0 or radius_y > 0:
+            symbol.add_round_rectangle(
+                *corner1,
+                *corner2,
+                corner_x_radius=round(radius_x),
+                corner_y_radius=round(radius_y),
+                **options,
+            )
         else:
-            uncategorized.append(pin)
-
-    groups[0].sort(key=lambda pin: pin["source_x"])
-    groups[1].sort(key=lambda pin: pin["source_y"])
-    groups[2].sort(key=lambda pin: pin["source_y"])
-    groups[3].sort(key=lambda pin: pin["source_x"])
-
-    populated = sorted((group for group in groups if group), key=len)
-    if not populated:
-        groups[1].extend(uncategorized)
-    elif len(populated) == 1:
-        populated[0].extend(uncategorized)
-    else:
-        for pin in uncategorized:
-            target_index = min(range(len(groups)), key=lambda index: len(groups[index]))
-            groups[target_index].append(pin)
-
-    width_pin_count = max(len(groups[0]), len(groups[3]))
-    height_pin_count = max(len(groups[1]), len(groups[2]))
-    if not groups[0] and not groups[3]:
-        height_margin = 0
-    elif not groups[1] and not groups[2]:
-        width_margin = 0
-
-    width = (width_pin_count + width_margin + 1) * grid_mils
-    height = (height_pin_count + height_margin + 1) * grid_mils
-    offsets = (
-        ((width_margin // 2) * grid_mils, 0),
-        (0, (height_margin // 2 + 1) * grid_mils),
-        (width, (height_margin // 2 + 1) * grid_mils),
-        ((width_margin // 2) * grid_mils, height),
-    )
-    orientations = (
-        Rotation90.DEG_90,
-        Rotation90.DEG_180,
-        Rotation90.DEG_0,
-        Rotation90.DEG_270,
-    )
-
-    placed: list[tuple[dict[str, Any], int, int, Rotation90]] = []
-    for side, group in enumerate(groups):
-        offset_x, offset_y = offsets[side]
-        for index, pin in enumerate(group):
-            x = offset_x + (index * grid_mils if side in {0, 3} else 0)
-            y = offset_y + (index * grid_mils if side in {1, 2} else 0)
-            placed.append((pin, x, height - y, orientations[side]))
-    return width, height, placed
+            symbol.add_rectangle(*corner1, *corner2, **options)
+    elif prefix in {"PL", "PG"}:
+        vertices = _points(parts[1], xy)
+        if len(vertices) < 2:
+            return
+        if prefix == "PG":
+            fill_color, is_solid = _shape_fill(parts[5])
+            symbol.add_polygon(
+                vertices,
+                color=_color(parts[2]),
+                area_color=fill_color,
+                is_solid=is_solid,
+                line_width=_line_width(parts[3]),
+            )
+        else:
+            symbol.add_polyline(
+                vertices,
+                color=_color(parts[2]),
+                line_width=_line_width(parts[3]),
+            )
+    elif prefix == "E":
+        fill_color, is_solid = _shape_fill(parts[8])
+        center = xy(_float(parts[1]), _float(parts[2]))
+        symbol.add_ellipse(
+            *center,
+            round(_float(parts[3]) * EASYEDA_UNIT_MILS),
+            round(_float(parts[4]) * EASYEDA_UNIT_MILS),
+            color=_color(parts[5]),
+            area_color=fill_color,
+            is_solid=is_solid,
+            line_width=_line_width(parts[6]),
+        )
+    elif prefix == "C":
+        fill_color, is_solid = _shape_fill(parts[7])
+        center = xy(_float(parts[1]), _float(parts[2]))
+        radius = round(_float(parts[3]) * EASYEDA_UNIT_MILS)
+        symbol.add_ellipse(
+            *center,
+            radius,
+            radius,
+            color=_color(parts[4]),
+            area_color=fill_color,
+            is_solid=is_solid,
+            line_width=_line_width(parts[5]),
+        )
+    elif prefix in {"A", "PT"}:
+        path = parts[1]
+        color_index = 3 if prefix == "A" else 2
+        width_index = 4 if prefix == "A" else 3
+        for path_points in _sample_svg_path(path):
+            vertices = [xy(x, y) for x, y in path_points]
+            if len(vertices) >= 2:
+                symbol.add_polyline(
+                    vertices,
+                    color=_color(parts[color_index]),
+                    line_width=_line_width(parts[width_index]),
+                )
+    elif prefix == "T" and len(parts) > 13:
+        visible = parts[13].strip().lower() in {"show", "1", "true"}
+        if visible and parts[12]:
+            position = xy(_float(parts[2]), _float(parts[3]))
+            symbol.add_label(
+                *position,
+                parts[12],
+                color=_color(parts[5], 0xFF0000),
+                orientation=int(round(_float(parts[4]) / 90.0)) % 4,
+            )
 
 
 class EasyEdaConverter:
@@ -298,8 +550,29 @@ class EasyEdaConverter:
         params: dict[str, Any],
     ) -> None:
         symbol = schlib.add_symbol(part.symbol_name, part.description)
-        symbol.add_designator(params.get("pre", "U?"), 0, 300)
-        symbol.add_parameter("Comment", part.mpn, x=0, y=-300, is_hidden=False)
+        head = data.get("head") or {}
+        origin_x = _float(head.get("x"))
+        origin_y = _float(head.get("y"))
+
+        def xy(x: float, y: float) -> tuple[int, int]:
+            return (
+                round((x - origin_x) * EASYEDA_UNIT_MILS),
+                round((origin_y - y) * EASYEDA_UNIT_MILS),
+            )
+
+        bbox = data.get("BBox") or {}
+        bbox_right = _float(bbox.get("x")) + _float(bbox.get("width"))
+        bbox_top = _float(bbox.get("y"))
+        label_x, label_y = xy(bbox_right, bbox_top)
+        label_x += 100
+        symbol.add_designator(params.get("pre", "U?"), label_x, label_y)
+        symbol.add_parameter(
+            "Comment",
+            part.mpn,
+            x=label_x,
+            y=label_y - 100,
+            is_hidden=False,
+        )
         symbol.add_parameter("LCSC Part #", part.lcsc, is_hidden=True)
         symbol.add_parameter("Manufacturer", part.manufacturer, is_hidden=True)
         symbol.add_parameter("Manufacturer Part", part.mpn, is_hidden=True)
@@ -319,28 +592,58 @@ class EasyEdaConverter:
             } and value:
                 symbol.add_parameter(str(key), str(value), is_hidden=True)
 
-        width, height, placed_pins = _layout_symbol_pins(data.get("shape", []))
-        symbol.add_rectangle(
-            0,
-            height,
-            width,
-            0,
-            color=ALTIUM_SYMBOL_BORDER_COLOR,
-            area_color=ALTIUM_SYMBOL_BODY_COLOR,
-            is_solid=True,
-        )
-        for pin_data, x, y, orientation in placed_pins:
+        raw_shapes = data.get("shape", [])
+        for raw in raw_shapes:
+            if raw.startswith("R~"):
+                try:
+                    _draw_symbol_graphic(symbol, raw, xy)
+                except Exception as exc:
+                    part.warnings.append(f"Bỏ qua hình chữ nhật symbol: {exc}")
+        for raw in raw_shapes:
+            prefix = raw.split("~", 1)[0]
+            if prefix in {"P", "R"}:
+                continue
             try:
+                _draw_symbol_graphic(symbol, raw, xy)
+            except Exception as exc:
+                part.warnings.append(f"Bỏ qua nét symbol {prefix}: {exc}")
+
+        for raw in raw_shapes:
+            if not raw.startswith("P~"):
+                continue
+            pin_data: dict[str, Any] = {"designator": "?"}
+            try:
+                pin_data = _parse_symbol_pin(raw)
+                source = (pin_data["source_x"], pin_data["source_y"])
+                inner = _pin_path_endpoint(pin_data["path"], source)
+                if math.dist(source, inner) < 0.001:
+                    direction = {
+                        0: (-10.0, 0.0),
+                        90: (0.0, 10.0),
+                        180: (10.0, 0.0),
+                        270: (0.0, -10.0),
+                    }.get(pin_data["rotation"], (-10.0, 0.0))
+                    inner = (source[0] + direction[0], source[1] + direction[1])
+                x, y = xy(*inner)
+                orientation = Rotation90((pin_data["rotation"] // 90) % 4)
+                length_mils = max(math.dist(source, inner) * EASYEDA_UNIT_MILS, 10.0)
                 pin = make_sch_pin(
                     designator=pin_data["designator"],
                     name=pin_data["name"],
                     location_mils=SchPointMils(x, y),
                     orientation=orientation,
-                    length_mils=ALTIUM_SYMBOL_PIN_LENGTH_MILS,
+                    length_mils=length_mils,
                     electrical_type=_electrical(pin_data["type"]),
-                    hidden=False,
+                    pin_color=ColorValue.from_win32(_color(pin_data["pin_color"])),
+                    hidden=not pin_data["visible"],
                     name_visible=pin_data["name_visible"],
-                    designator_visible=True,
+                    designator_visible=pin_data["designator_visible"],
+                    name_color=ColorValue.from_win32(
+                        _color(pin_data["name_color"], 0xFF0000)
+                    ),
+                    designator_color=ColorValue.from_win32(
+                        _color(pin_data["designator_color"], 0xFF0000)
+                    ),
                 )
                 symbol.add_pin(pin)
             except Exception as exc:
