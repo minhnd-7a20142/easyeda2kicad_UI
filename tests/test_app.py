@@ -9,7 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app import catalog_path_for_schlib
+from unittest.mock import patch
+
+from app import catalog_path_for_schlib, user_config_path
 
 
 class AppPathTests(unittest.TestCase):
@@ -22,6 +24,13 @@ class AppPathTests(unittest.TestCase):
             path,
             Path("E:/Altium_Data/Doc_Altium/MyLib/CustomLib/Library_Catalog.db"),
         )
+
+    def test_user_config_is_stored_outside_the_install_directory(self) -> None:
+        with patch.dict("os.environ", {"LOCALAPPDATA": "C:/Users/example/AppData/Local"}):
+            self.assertEqual(
+                user_config_path(),
+                Path("C:/Users/example/AppData/Local/EasyEDA2Altium/library-targets.json"),
+            )
 
 
 if __name__ == "__main__":

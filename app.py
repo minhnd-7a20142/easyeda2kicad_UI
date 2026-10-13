@@ -23,7 +23,16 @@ DEFAULT_LIBRARY_DIR = Path(
     os.environ.get("ALTIUM_LIBRARY_DIR", Path.home() / "Documents" / "Altium_Libraries")
 )
 QUERY_PLACEHOLDER = "Ví dụ: C2040 hoặc STM32F103C8T6"
-LIBRARY_TARGETS_CONFIG = ROOT / "config" / "library-targets.local.json"
+
+
+def user_config_path() -> Path:
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        return Path(local_app_data) / "EasyEDA2Altium" / "library-targets.json"
+    return Path.home() / ".easyeda2altium" / "library-targets.json"
+
+
+LIBRARY_TARGETS_CONFIG = user_config_path()
 
 
 def catalog_path_for_schlib(schlib_path: str | Path) -> Path:

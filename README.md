@@ -31,6 +31,19 @@ Thực hiện:
 6. Chọn `.SchLib` và `.PcbLib` thật cần cập nhật rồi bấm **Lưu thư viện đích**.
 7. Mở lại Altium Designer, mở một schematic và chọn menu **EasyEDA Loader**.
 
+## Bộ cài giao diện EasyEDA → Altium độc lập
+
+Tải `EasyEDA2Altium-Setup-<version>.exe` từ GitHub Releases để cài giao diện
+import trực tiếp vào `.SchLib`/`.PcbLib` mà không cần cài Python. Cấu hình thư viện
+đã bấm Save được lưu tại `%LOCALAPPDATA%\EasyEDA2Altium\library-targets.json` và
+được giữ lại khi nâng cấp hoặc gỡ ứng dụng.
+
+Để tự build bộ cài, cài Python 3.10+ và Inno Setup 6 rồi chạy:
+
+```text
+Build-EasyEDA2Altium-Release.cmd
+```
+
 ## Đổi thư viện đích
 
 1. Đóng Altium Designer.
