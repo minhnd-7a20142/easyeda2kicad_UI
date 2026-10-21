@@ -28,6 +28,19 @@ class ImportResult:
     backups: list[Path]
 
 
+@dataclass
+class AssetDownloadResult:
+    part: ConvertedPart
+    kind: str
+    path: Path
+    status: str = "downloaded"
+
+    @property
+    def message(self) -> str:
+        labels = {"symbol": "Symbol", "footprint": "Footprint", "3d": "3D"}
+        return f"Đã tải {labels[self.kind]} của {self.part.lcsc} tới:\n{self.path}"
+
+
 class LibraryImporter:
     def __init__(self, api: EasyEdaApi | None = None) -> None:
         self.api = api or EasyEdaApi()
@@ -46,6 +59,57 @@ class LibraryImporter:
 
     def create_catalog(self, catalog: Path, schlib: Path, pcblib: Path) -> int:
         return create_catalog_from_schlib(catalog, schlib, pcblib)
+
+    def download_part_asset(
+        self,
+        lcsc: str,
+        kind: str,
+        destination: Path,
+    ) -> AssetDownloadResult:
+        suffixes = {"symbol": ".schlib", "footprint": ".pcblib", "3d": ".step"}
+        expected_suffix = suffixes.get(kind)
+        if expected_suffix is None:
+            raise ValueError(f"Loại nội dung tải về không hợp lệ: {kind}")
+        if destination.suffix.casefold() != expected_suffix:
+            raise ValueError(f"File {kind} phải có đuôi {expected_suffix}")
+
+        destination = destination.resolve()
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        payload = self.api.get_component(lcsc)
+        converter = EasyEdaConverter(self.api.download_step)
+        schlib = AltiumSchLib(show_comments_designators=True)
+        pcblib = AltiumPcbLib()
+        part = converter.convert(
+            payload,
+            schlib,
+            pcblib,
+            str(destination.with_suffix(".PcbLib")),
+            include_symbol=kind == "symbol",
+            include_footprint=kind == "footprint",
+            include_3d=False,
+        )
+
+        temp_dir = Path(
+            tempfile.mkdtemp(prefix=".easyeda_download_", dir=destination.parent)
+        )
+        temporary = temp_dir / destination.name
+        try:
+            if kind == "symbol":
+                schlib.save(temporary)
+                AltiumSchLib(temporary)
+            elif kind == "footprint":
+                pcblib.save(temporary)
+                AltiumPcbLib(temporary)
+            else:
+                model_name, model_data = converter.download_3d_model(payload)
+                part.has_3d = True
+                part.model_name = model_name
+                temporary.write_bytes(model_data)
+            os.replace(temporary, destination)
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+        return AssetDownloadResult(part=part, kind=kind, path=destination)
 
     def import_part(
         self,

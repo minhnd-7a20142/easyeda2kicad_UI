@@ -11,7 +11,11 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from altium_lcsc_importer.settings import load_library_targets, save_library_target
+from altium_lcsc_importer.settings import (
+    load_library_targets,
+    save_download_directory,
+    save_library_target,
+)
 
 
 class LibraryTargetSettingsTests(unittest.TestCase):
@@ -28,6 +32,19 @@ class LibraryTargetSettingsTests(unittest.TestCase):
             self.assertEqual(loaded.schlib, str(schlib))
             self.assertEqual(loaded.pcblib, str(pcblib))
             self.assertTrue(loaded.updatedAt)
+
+    def test_download_directory_is_remembered_without_losing_library_paths(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:
+            config = Path(temp_dir) / "library-targets.local.json"
+            schlib = Path("E:/Libraries/CustomLib1.SchLib")
+            download_dir = Path("E:/Downloads/EasyEDA")
+
+            save_library_target(config, "schlib", schlib)
+            save_download_directory(config, download_dir)
+            loaded = load_library_targets(config)
+
+            self.assertEqual(loaded.schlib, str(schlib))
+            self.assertEqual(loaded.download_dir, str(download_dir))
 
     def test_wrong_library_extension_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:

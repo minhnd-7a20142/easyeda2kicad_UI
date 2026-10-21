@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import sys
 import threading
 import tkinter as tk
@@ -16,13 +17,23 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from altium_lcsc_importer import LibraryImporter
-from altium_lcsc_importer.settings import load_library_targets, save_library_target
+from altium_lcsc_importer.settings import (
+    load_library_targets,
+    save_download_directory,
+    save_library_target,
+)
 
 
 DEFAULT_LIBRARY_DIR = Path(
     os.environ.get("ALTIUM_LIBRARY_DIR", Path.home() / "Documents" / "Altium_Libraries")
 )
 QUERY_PLACEHOLDER = "Ví dụ: C2040 hoặc STM32F103C8T6"
+DEFAULT_DOWNLOAD_DIR = Path.home() / "Downloads"
+
+
+def safe_download_stem(value: str) -> str:
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", value).strip(" .")
+    return cleaned or "EasyEDA-part"
 
 
 def user_config_path() -> Path:
@@ -82,12 +93,7 @@ class ImporterUi(tk.Tk):
         )
         self.catalog = tk.StringVar(value=str(catalog_path_for_schlib(self.schlib.get())))
         self.mode = tk.StringVar(value="skip")
-        self.include_symbol = tk.BooleanVar(value=True)
-        self.include_footprint = tk.BooleanVar(value=True)
-        self.include_3d = tk.BooleanVar(value=True)
-        self.include_all = tk.BooleanVar(value=True)
-        for variable in (self.include_symbol, self.include_footprint, self.include_3d):
-            variable.trace_add("write", self._sync_include_all)
+        self.download_dir = Path(saved_targets.download_dir or DEFAULT_DOWNLOAD_DIR)
         self.schlib.trace_add("write", self._sync_catalog_to_schlib)
 
         self.query_entry = self._row(form, 0, "LCSC Part # / MPN", self.query, None)
@@ -169,47 +175,31 @@ class ImporterUi(tk.Tk):
         bottom.pack(fill="x", pady=(12, 0))
         self.status = tk.StringVar(value="Sẵn sàng")
         ttk.Label(bottom, textvariable=self.status).pack(side="left", fill="x", expand=True)
-        import_options = ttk.Frame(bottom)
-        import_options.pack(side="left", padx=(12, 18))
-        ttk.Label(import_options, text="Tải:").pack(side="left", padx=(0, 4))
-        ttk.Checkbutton(
-            import_options,
-            text="Symbol (SYM)",
-            variable=self.include_symbol,
-        ).pack(side="left", padx=(0, 8))
-        ttk.Checkbutton(
-            import_options,
-            text="Footprint (FOOT)",
-            variable=self.include_footprint,
-        ).pack(side="left", padx=(0, 8))
-        ttk.Checkbutton(
-            import_options,
-            text="3D",
-            variable=self.include_3d,
-        ).pack(side="left", padx=(0, 12))
-        ttk.Checkbutton(
-            import_options,
-            text="Chọn tất cả",
-            variable=self.include_all,
-            command=self._toggle_all_import_options,
-        ).pack(side="left")
+        download_controls = ttk.Frame(bottom)
+        download_controls.pack(side="left", padx=(12, 18))
+        self.download_symbol_button = ttk.Button(
+            download_controls,
+            text="Tải SYM…",
+            command=lambda: self._download_asset("symbol"),
+            state="disabled",
+        )
+        self.download_symbol_button.pack(side="left", padx=(0, 6))
+        self.download_footprint_button = ttk.Button(
+            download_controls,
+            text="Tải FOOT…",
+            command=lambda: self._download_asset("footprint"),
+            state="disabled",
+        )
+        self.download_footprint_button.pack(side="left", padx=(0, 6))
+        self.download_3d_button = ttk.Button(
+            download_controls,
+            text="Tải 3D…",
+            command=lambda: self._download_asset("3d"),
+            state="disabled",
+        )
+        self.download_3d_button.pack(side="left")
         self.import_button = ttk.Button(bottom, text="Import linh kiện đã chọn", command=self._import, state="disabled")
         self.import_button.pack(side="right")
-
-    def _toggle_all_import_options(self) -> None:
-        selected = self.include_all.get()
-        self.include_symbol.set(selected)
-        self.include_footprint.set(selected)
-        self.include_3d.set(selected)
-
-    def _sync_include_all(self, *_args) -> None:
-        self.include_all.set(
-            self.include_symbol.get()
-            and self.include_footprint.get()
-            and self.include_3d.get()
-        )
-        if hasattr(self, "tree"):
-            self._selection_changed()
 
     def _row(self, parent, row: int, label: str, variable: tk.StringVar, kind: str | None) -> ttk.Entry:
         ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
@@ -437,7 +427,9 @@ class ImporterUi(tk.Tk):
                     self._show_results(value)
                 else:
                     self.status.set(value.message)
-                    if value.status == "imported":
+                    if value.status == "downloaded":
+                        messagebox.showinfo("Tải hoàn tất", value.message)
+                    elif value.status == "imported":
                         warnings = "\n".join(value.part.warnings) if value.part else ""
                         reload_note = (
                             "\n\nNếu thư viện đang mở trong Altium, hãy lưu phần đang làm, "
@@ -451,6 +443,7 @@ class ImporterUi(tk.Tk):
                         )
                     else:
                         messagebox.showinfo("Không import", value.message)
+                self._selection_changed()
         except queue.Empty:
             pass
         self.after(100, self._drain_events)
@@ -463,7 +456,7 @@ class ImporterUi(tk.Tk):
             self.query_entry.focus_set()
             return
         self.search_button.configure(state="disabled")
-        self.import_button.configure(state="disabled")
+        self._disable_part_actions()
         self.status.set("Đang tìm trên EasyEDA/LCSC…")
         self._run(lambda: self.importer.search(query))
 
@@ -489,46 +482,74 @@ class ImporterUi(tk.Tk):
             self._selection_changed()
 
     def _selection_changed(self, _event=None) -> None:
-        has_option = (
-            self.include_symbol.get()
-            or self.include_footprint.get()
-            or self.include_3d.get()
+        selection = self.tree.selection()
+        if not selection:
+            self._disable_part_actions()
+            return
+        item = self.results[int(selection[0])]
+        self.import_button.configure(state="normal")
+        self.download_symbol_button.configure(state="normal")
+        self.download_footprint_button.configure(
+            state="normal" if item.has_footprint else "disabled"
         )
-        state = "normal" if self.tree.selection() and has_option else "disabled"
-        self.import_button.configure(state=state)
+        self.download_3d_button.configure(
+            state="normal" if item.has_3d else "disabled"
+        )
+
+    def _disable_part_actions(self) -> None:
+        self.import_button.configure(state="disabled")
+        self.download_symbol_button.configure(state="disabled")
+        self.download_footprint_button.configure(state="disabled")
+        self.download_3d_button.configure(state="disabled")
+
+    def _download_asset(self, kind: str) -> None:
+        selection = self.tree.selection()
+        if not selection:
+            return
+        item = self.results[int(selection[0])]
+        specs = {
+            "symbol": ("Altium SchLib", ".SchLib"),
+            "footprint": ("Altium PcbLib", ".PcbLib"),
+            "3d": ("STEP 3D model", ".step"),
+        }
+        label, suffix = specs[kind]
+        destination = filedialog.asksaveasfilename(
+            initialdir=self.download_dir,
+            initialfile=f"{safe_download_stem(item.mpn or item.lcsc)}{suffix}",
+            filetypes=((label, f"*{suffix}"), ("All files", "*.*")),
+            defaultextension=suffix,
+        )
+        if not destination:
+            return
+        destination_path = Path(destination)
+        self.download_dir = destination_path.parent
+        try:
+            save_download_directory(LIBRARY_TARGETS_CONFIG, self.download_dir)
+        except Exception as exc:
+            messagebox.showwarning(
+                "Không nhớ được thư mục",
+                f"Vẫn tiếp tục tải file nhưng không lưu được vị trí mặc định:\n{exc}",
+            )
+        self._disable_part_actions()
+        self.status.set(f"Đang tải {label}…")
+        self._run(
+            lambda: self.importer.download_part_asset(
+                item.lcsc,
+                kind,
+                destination_path,
+            )
+        )
 
     def _import(self) -> None:
         selection = self.tree.selection()
         if not selection:
-            return
-        include_symbol = self.include_symbol.get()
-        include_footprint = self.include_footprint.get()
-        include_3d = self.include_3d.get()
-        selected_parts = [
-            label
-            for enabled, label in (
-                (include_symbol, "Symbol (SYM)"),
-                (include_footprint, "Footprint (FOOT)"),
-                (include_3d, "3D"),
-            )
-            if enabled
-        ]
-        if not selected_parts:
-            messagebox.showwarning(
-                "Chưa chọn nội dung",
-                "Hãy chọn ít nhất một mục: Symbol, Footprint hoặc 3D.",
-            )
             return
         if not self._ensure_catalog_exists():
             return
         item = self.results[int(selection[0])]
         if not messagebox.askyesno(
             "Xác nhận import",
-            (
-                f"Import {item.lcsc} / {item.mpn}\n"
-                f"Nội dung: {', '.join(selected_parts)}\n\n"
-                f"SchLib: {self.schlib.get()}\nPcbLib: {self.pcblib.get()}?"
-            ),
+            f"Import {item.lcsc} / {item.mpn}\n\nSchLib: {self.schlib.get()}\nPcbLib: {self.pcblib.get()}?",
         ):
             return
         self.import_button.configure(state="disabled")
@@ -544,9 +565,9 @@ class ImporterUi(tk.Tk):
                 pcblib_path,
                 catalog_path,
                 duplicate_mode=duplicate_mode,
-                include_symbol=include_symbol,
-                include_footprint=include_footprint,
-                include_3d=include_3d,
+                include_symbol=True,
+                include_footprint=True,
+                include_3d=True,
             )
         )
 

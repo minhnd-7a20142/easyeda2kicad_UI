@@ -549,6 +549,28 @@ class EasyEdaConverter:
             self._convert_symbol(symbol_data, schlib, converted, pcb_library_path, params)
         return converted
 
+    def download_3d_model(self, payload: dict[str, Any]) -> tuple[str, bytes]:
+        """Return the first EasyEDA STEP model as a safe filename and payload."""
+        result = payload["result"]
+        package_detail = result.get("packageDetail") or {}
+        data = package_detail.get("dataStr") or {}
+        fallback_name = (
+            result.get("title")
+            or (result.get("lcsc") or result.get("szlcsc") or {}).get("number")
+            or "EasyEDA-model"
+        )
+        for raw in data.get("shape", []):
+            if not isinstance(raw, str) or not raw.startswith("SVGNODE~"):
+                continue
+            node = json.loads(raw.split("~", 1)[1])
+            attrs = node.get("attrs") or {}
+            model_uuid = attrs.get("uuid")
+            if not model_uuid:
+                continue
+            title = _safe_name(attrs.get("title") or fallback_name, "EasyEDA-model")
+            return f"{title}.step", self.step_loader(model_uuid)
+        raise ValueError("Linh kiện này không có model 3D trên EasyEDA")
+
     def add_3d_to_existing_footprint(
         self,
         payload: dict[str, Any],

@@ -47,6 +47,15 @@ def _payload() -> dict:
     }
 
 
+def _payload_with_3d() -> dict:
+    payload = _payload()
+    payload["result"]["packageDetail"]["dataStr"]["shape"].append(
+        'SVGNODE~{"attrs":{"uuid":"model-id","title":"HLK-PM01",'
+        '"c_rotation":"0,0,0","c_origin":"10,10"}}'
+    )
+    return payload
+
+
 class _FakeApi:
     def get_component(self, _lcsc: str) -> dict:
         return _payload()
@@ -55,7 +64,49 @@ class _FakeApi:
         raise AssertionError("No 3D model is expected in this fixture")
 
 
+class _Fake3dApi(_FakeApi):
+    def get_component(self, _lcsc: str) -> dict:
+        return _payload_with_3d()
+
+    def download_step(self, _model_uuid: str) -> bytes:
+        return b"ISO-10303-21;\nTEST STEP\nEND-ISO-10303-21;\n"
+
+
 class ImportRepairTests(unittest.TestCase):
+    def test_assets_can_be_downloaded_as_separate_files(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:
+            root = Path(temp_dir)
+            importer = LibraryImporter(api=_Fake3dApi())
+            symbol_path = root / "HLK-PM01.SchLib"
+            footprint_path = root / "HLK-PM01.PcbLib"
+            model_path = root / "HLK-PM01.step"
+
+            symbol = importer.download_part_asset("C209903", "symbol", symbol_path)
+            footprint = importer.download_part_asset(
+                "C209903", "footprint", footprint_path
+            )
+            model = importer.download_part_asset("C209903", "3d", model_path)
+
+            self.assertEqual(symbol.status, "downloaded")
+            self.assertIsNotNone(AltiumSchLib(symbol_path).get_symbol("HLK-PM01"))
+            self.assertEqual(footprint.status, "downloaded")
+            self.assertIsNotNone(
+                AltiumPcbLib(footprint_path).find_footprint("PWRM-TH_HLK-PM01")
+            )
+            self.assertEqual(model.part.model_name, "HLK-PM01.step")
+            self.assertEqual(model_path.read_bytes(), _Fake3dApi().download_step("model-id"))
+
+    def test_asset_download_rejects_the_wrong_file_extension(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:
+            importer = LibraryImporter(api=_FakeApi())
+
+            with self.assertRaisesRegex(ValueError, r"\.schlib"):
+                importer.download_part_asset(
+                    "C209903",
+                    "symbol",
+                    Path(temp_dir) / "HLK-PM01.txt",
+                )
+
     def test_symbol_can_be_imported_without_creating_pcblib(self) -> None:
         with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:
             root = Path(temp_dir)

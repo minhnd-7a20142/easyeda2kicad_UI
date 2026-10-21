@@ -11,7 +11,7 @@ if str(ROOT) not in sys.path:
 
 from unittest.mock import patch
 
-from app import catalog_path_for_schlib, user_config_path
+from app import catalog_path_for_schlib, safe_download_stem, user_config_path
 
 
 class AppPathTests(unittest.TestCase):
@@ -31,6 +31,9 @@ class AppPathTests(unittest.TestCase):
                 user_config_path(),
                 Path("C:/Users/example/AppData/Local/EasyEDA2Altium/library-targets.json"),
             )
+
+    def test_download_filename_removes_windows_reserved_characters(self) -> None:
+        self.assertEqual(safe_download_stem('Part:1/2*?"'), "Part_1_2___")
 
 
 if __name__ == "__main__":
