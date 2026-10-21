@@ -86,9 +86,14 @@ class _CapturedFootprint:
 class _CapturedPcbLib:
     def __init__(self) -> None:
         self.footprint = _CapturedFootprint()
+        self.models: list[tuple[tuple, dict]] = []
 
     def add_footprint(self, *args, **kwargs) -> _CapturedFootprint:
         return self.footprint
+
+    def add_embedded_model(self, *args, **kwargs):
+        self.models.append((args, kwargs))
+        return object()
 
 
 class ConverterSymbolTests(unittest.TestCase):
@@ -163,6 +168,38 @@ class ConverterSymbolTests(unittest.TestCase):
 
 
 class ConverterFootprintTests(unittest.TestCase):
+    def test_3d_can_be_added_to_an_existing_footprint(self) -> None:
+        payload = {
+            "result": {
+                "packageDetail": {
+                    "dataStr": {
+                        "BBox": {"x": 0, "y": 0, "width": 20, "height": 20},
+                        "shape": [
+                            'SVGNODE~{"attrs":{"uuid":"model-id","title":"Body",'
+                            '"c_rotation":"0,0,90","c_origin":"15,5"}}'
+                        ],
+                    }
+                }
+            }
+        }
+        part = ConvertedPart("C1", "PART", "", "", "PART", "PKG", "", "")
+        pcblib = _CapturedPcbLib()
+
+        EasyEdaConverter(lambda _uuid: b"STEP").add_3d_to_existing_footprint(
+            payload,
+            pcblib,
+            pcblib.footprint,
+            part,
+        )
+
+        self.assertEqual(pcblib.models[0][1]["name"], "Body.step")
+        body_calls = [
+            call for call in pcblib.footprint.calls if call[0] == "add_embedded_3d_model"
+        ]
+        self.assertEqual(body_calls[0][2]["location_mils"], (50.0, 50.0))
+        self.assertTrue(part.has_3d)
+        self.assertEqual(part.model_name, "Body.step")
+
     def test_footprint_primitives_match_easyeda_loader_fields(self) -> None:
         data = {
             "BBox": {"x": 0, "y": 0, "width": 20, "height": 20},

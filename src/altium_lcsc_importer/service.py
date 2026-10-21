@@ -55,9 +55,14 @@ class LibraryImporter:
         catalog_path: Path,
         *,
         duplicate_mode: str = "skip",
+        include_symbol: bool = True,
+        include_footprint: bool = True,
         include_3d: bool = True,
         backup_existing: bool = True,
     ) -> ImportResult:
+        if not (include_symbol or include_footprint or include_3d):
+            raise ValueError("Hãy chọn ít nhất một mục: Symbol, Footprint hoặc 3D")
+
         schlib_path = schlib_path.resolve()
         pcblib_path = pcblib_path.resolve()
         catalog_path = catalog_path.resolve()
@@ -75,28 +80,55 @@ class LibraryImporter:
         symbol_exists = bool(schlib.get_symbol(base_symbol))
         footprint_exists = bool(base_footprint and pcblib.find_footprint(base_footprint))
         catalog_entry = find_catalog_entry(catalog_path, lcsc)
+        model_exists = bool(
+            footprint_exists and catalog_entry and catalog_entry.get("3D Model")
+        )
 
-        if duplicate_mode == "skip" and symbol_exists and footprint_exists and catalog_entry:
+        requested_items_present = (
+            (not include_symbol or symbol_exists)
+            and (not include_footprint or footprint_exists)
+            and (not include_3d or model_exists)
+        )
+        if duplicate_mode == "skip" and requested_items_present and catalog_entry:
             return ImportResult(
                 part=None,
                 status="skipped",
-                message=f"{lcsc} đã đầy đủ trong SchLib, PcbLib và Catalog",
+                message=f"{lcsc} đã có đầy đủ các nội dung được chọn",
                 backups=[],
             )
 
         suffix = ""
-        include_symbol = True
-        include_footprint = True
-        if duplicate_mode == "rename" and (symbol_exists or footprint_exists):
+        convert_symbol = include_symbol
+        convert_footprint = include_footprint
+        convert_3d = include_3d
+        add_3d_to_existing = False
+        selected_item_exists = (
+            (include_symbol and symbol_exists)
+            or (include_footprint and footprint_exists)
+        )
+        if duplicate_mode == "rename" and selected_item_exists:
             index = 2
-            while schlib.get_symbol(f"{base_symbol}_{index}") or (
-                base_footprint and pcblib.find_footprint(f"{base_footprint}_{index}")
+            while (
+                include_symbol and schlib.get_symbol(f"{base_symbol}_{index}")
+            ) or (
+                include_footprint
+                and base_footprint
+                and pcblib.find_footprint(f"{base_footprint}_{index}")
             ):
                 index += 1
             suffix = f"_{index}"
         elif duplicate_mode == "skip":
-            include_symbol = not symbol_exists
-            include_footprint = not footprint_exists
+            convert_symbol = include_symbol and not symbol_exists
+            convert_footprint = include_footprint and not footprint_exists
+            convert_3d = include_3d and not model_exists
+
+        if convert_3d and not convert_footprint:
+            if not footprint_exists or not base_footprint:
+                raise ValueError(
+                    "Muốn tải riêng 3D, PcbLib phải có footprint tương ứng. "
+                    "Hãy chọn thêm Footprint (FOOT)."
+                )
+            add_3d_to_existing = True
 
         converter = EasyEdaConverter(self.api.download_step)
         part = converter.convert(
@@ -105,29 +137,44 @@ class LibraryImporter:
             pcblib,
             str(pcblib_path),
             name_suffix=suffix,
-            include_3d=include_3d,
-            include_symbol=include_symbol,
-            include_footprint=include_footprint,
+            symbol_name_suffix=suffix if include_symbol else "",
+            footprint_name_suffix=suffix if include_footprint else "",
+            include_3d=convert_3d,
+            include_symbol=convert_symbol,
+            include_footprint=convert_footprint,
         )
+        if add_3d_to_existing:
+            footprint = pcblib.find_footprint(base_footprint)
+            if footprint is None:
+                raise ValueError(f"Không tìm thấy footprint {base_footprint} trong PcbLib")
+            converter.add_3d_to_existing_footprint(payload, pcblib, footprint, part)
 
-        if not include_footprint and catalog_entry:
+        if not convert_3d and not convert_footprint and catalog_entry:
             part.model_name = str(catalog_entry.get("3D Model") or "")
             part.has_3d = bool(part.model_name)
 
+        if not (symbol_exists or convert_symbol):
+            part.symbol_name = str((catalog_entry or {}).get("Symbol Name") or "")
+        if not (footprint_exists or convert_footprint):
+            part.footprint_name = str(
+                (catalog_entry or {}).get("Package / Footprint") or ""
+            )
+
         backups: list[Path] = []
         changed_libraries: list[str] = []
-        if include_symbol or include_footprint:
+        write_pcblib = convert_footprint or add_3d_to_existing
+        if convert_symbol or write_pcblib:
             temp_dir = Path(tempfile.mkdtemp(prefix="altium_lcsc_", dir=schlib_path.parent))
             temp_sch = temp_dir / schlib_path.name
             temp_pcb = temp_dir / pcblib_path.name
             try:
                 staged_files: list[tuple[Path, Path]] = []
-                if include_symbol:
+                if convert_symbol:
                     schlib.save(temp_sch)
                     AltiumSchLib(temp_sch)
                     staged_files.append((temp_sch, schlib_path))
                     changed_libraries.append("SchLib")
-                if include_footprint:
+                if write_pcblib:
                     pcblib.save(temp_pcb)
                     AltiumPcbLib(temp_pcb)
                     staged_files.append((temp_pcb, pcblib_path))

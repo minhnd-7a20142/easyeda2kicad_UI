@@ -82,7 +82,12 @@ class ImporterUi(tk.Tk):
         )
         self.catalog = tk.StringVar(value=str(catalog_path_for_schlib(self.schlib.get())))
         self.mode = tk.StringVar(value="skip")
+        self.include_symbol = tk.BooleanVar(value=True)
+        self.include_footprint = tk.BooleanVar(value=True)
         self.include_3d = tk.BooleanVar(value=True)
+        self.include_all = tk.BooleanVar(value=True)
+        for variable in (self.include_symbol, self.include_footprint, self.include_3d):
+            variable.trace_add("write", self._sync_include_all)
         self.schlib.trace_add("write", self._sync_catalog_to_schlib)
 
         self.query_entry = self._row(form, 0, "LCSC Part # / MPN", self.query, None)
@@ -121,7 +126,6 @@ class ImporterUi(tk.Tk):
             width=10,
             state="readonly",
         ).pack(side="left", padx=(6, 16))
-        ttk.Checkbutton(controls, text="Tải và nhúng model 3D", variable=self.include_3d).pack(side="left")
         self.search_button = ttk.Button(form, text="Tìm linh kiện", command=self._search)
         self.search_button.grid(row=4, column=2, sticky="e", pady=(8, 0))
         form.columnconfigure(1, weight=1)
@@ -165,8 +169,47 @@ class ImporterUi(tk.Tk):
         bottom.pack(fill="x", pady=(12, 0))
         self.status = tk.StringVar(value="Sẵn sàng")
         ttk.Label(bottom, textvariable=self.status).pack(side="left", fill="x", expand=True)
+        import_options = ttk.Frame(bottom)
+        import_options.pack(side="left", padx=(12, 18))
+        ttk.Label(import_options, text="Tải:").pack(side="left", padx=(0, 4))
+        ttk.Checkbutton(
+            import_options,
+            text="Symbol (SYM)",
+            variable=self.include_symbol,
+        ).pack(side="left", padx=(0, 8))
+        ttk.Checkbutton(
+            import_options,
+            text="Footprint (FOOT)",
+            variable=self.include_footprint,
+        ).pack(side="left", padx=(0, 8))
+        ttk.Checkbutton(
+            import_options,
+            text="3D",
+            variable=self.include_3d,
+        ).pack(side="left", padx=(0, 12))
+        ttk.Checkbutton(
+            import_options,
+            text="Chọn tất cả",
+            variable=self.include_all,
+            command=self._toggle_all_import_options,
+        ).pack(side="left")
         self.import_button = ttk.Button(bottom, text="Import linh kiện đã chọn", command=self._import, state="disabled")
         self.import_button.pack(side="right")
+
+    def _toggle_all_import_options(self) -> None:
+        selected = self.include_all.get()
+        self.include_symbol.set(selected)
+        self.include_footprint.set(selected)
+        self.include_3d.set(selected)
+
+    def _sync_include_all(self, *_args) -> None:
+        self.include_all.set(
+            self.include_symbol.get()
+            and self.include_footprint.get()
+            and self.include_3d.get()
+        )
+        if hasattr(self, "tree"):
+            self._selection_changed()
 
     def _row(self, parent, row: int, label: str, variable: tk.StringVar, kind: str | None) -> ttk.Entry:
         ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
@@ -443,21 +486,49 @@ class ImporterUi(tk.Tk):
         if results:
             self.tree.selection_set("0")
             self.tree.focus("0")
-            self.import_button.configure(state="normal")
+            self._selection_changed()
 
     def _selection_changed(self, _event=None) -> None:
-        self.import_button.configure(state="normal" if self.tree.selection() else "disabled")
+        has_option = (
+            self.include_symbol.get()
+            or self.include_footprint.get()
+            or self.include_3d.get()
+        )
+        state = "normal" if self.tree.selection() and has_option else "disabled"
+        self.import_button.configure(state=state)
 
     def _import(self) -> None:
         selection = self.tree.selection()
         if not selection:
+            return
+        include_symbol = self.include_symbol.get()
+        include_footprint = self.include_footprint.get()
+        include_3d = self.include_3d.get()
+        selected_parts = [
+            label
+            for enabled, label in (
+                (include_symbol, "Symbol (SYM)"),
+                (include_footprint, "Footprint (FOOT)"),
+                (include_3d, "3D"),
+            )
+            if enabled
+        ]
+        if not selected_parts:
+            messagebox.showwarning(
+                "Chưa chọn nội dung",
+                "Hãy chọn ít nhất một mục: Symbol, Footprint hoặc 3D.",
+            )
             return
         if not self._ensure_catalog_exists():
             return
         item = self.results[int(selection[0])]
         if not messagebox.askyesno(
             "Xác nhận import",
-            f"Import {item.lcsc} / {item.mpn}\n\nSchLib: {self.schlib.get()}\nPcbLib: {self.pcblib.get()}?",
+            (
+                f"Import {item.lcsc} / {item.mpn}\n"
+                f"Nội dung: {', '.join(selected_parts)}\n\n"
+                f"SchLib: {self.schlib.get()}\nPcbLib: {self.pcblib.get()}?"
+            ),
         ):
             return
         self.import_button.configure(state="disabled")
@@ -466,7 +537,6 @@ class ImporterUi(tk.Tk):
         pcblib_path = Path(self.pcblib.get())
         catalog_path = self._catalog_path()
         duplicate_mode = self.mode.get()
-        include_3d = self.include_3d.get()
         self._run(
             lambda: self.importer.import_part(
                 item.lcsc,
@@ -474,6 +544,8 @@ class ImporterUi(tk.Tk):
                 pcblib_path,
                 catalog_path,
                 duplicate_mode=duplicate_mode,
+                include_symbol=include_symbol,
+                include_footprint=include_footprint,
                 include_3d=include_3d,
             )
         )

@@ -56,6 +56,90 @@ class _FakeApi:
 
 
 class ImportRepairTests(unittest.TestCase):
+    def test_symbol_can_be_imported_without_creating_pcblib(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:
+            root = Path(temp_dir)
+            schlib_path = root / "CustomLib1.SchLib"
+            pcblib_path = root / "CustomLib1.PcbLib"
+            catalog_path = root / "Library_Catalog.db"
+            importer = LibraryImporter(api=_FakeApi())
+
+            result = importer.import_part(
+                "C209903",
+                schlib_path,
+                pcblib_path,
+                catalog_path,
+                include_symbol=True,
+                include_footprint=False,
+                include_3d=False,
+            )
+
+            self.assertEqual(result.status, "imported")
+            self.assertTrue(schlib_path.exists())
+            self.assertFalse(pcblib_path.exists())
+            entry = importer.catalog_lookup(catalog_path, "C209903")
+            self.assertEqual(entry["Symbol Name"], "HLK-PM01")
+            self.assertEqual(entry["Package / Footprint"], "")
+            self.assertEqual(entry["3D Model"], "")
+
+    def test_footprint_can_be_imported_without_creating_schlib(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:
+            root = Path(temp_dir)
+            schlib_path = root / "CustomLib1.SchLib"
+            pcblib_path = root / "CustomLib1.PcbLib"
+            catalog_path = root / "Library_Catalog.db"
+            importer = LibraryImporter(api=_FakeApi())
+
+            result = importer.import_part(
+                "C209903",
+                schlib_path,
+                pcblib_path,
+                catalog_path,
+                include_symbol=False,
+                include_footprint=True,
+                include_3d=False,
+            )
+
+            self.assertEqual(result.status, "imported")
+            self.assertFalse(schlib_path.exists())
+            self.assertTrue(pcblib_path.exists())
+            entry = importer.catalog_lookup(catalog_path, "C209903")
+            self.assertEqual(entry["Symbol Name"], "")
+            self.assertEqual(entry["Package / Footprint"], "PWRM-TH_HLK-PM01")
+            self.assertEqual(entry["3D Model"], "")
+
+    def test_at_least_one_import_option_is_required(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:
+            root = Path(temp_dir)
+            importer = LibraryImporter(api=_FakeApi())
+
+            with self.assertRaisesRegex(ValueError, "ít nhất một mục"):
+                importer.import_part(
+                    "C209903",
+                    root / "CustomLib1.SchLib",
+                    root / "CustomLib1.PcbLib",
+                    root / "Library_Catalog.db",
+                    include_symbol=False,
+                    include_footprint=False,
+                    include_3d=False,
+                )
+
+    def test_3d_only_requires_an_existing_footprint(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:
+            root = Path(temp_dir)
+            importer = LibraryImporter(api=_FakeApi())
+
+            with self.assertRaisesRegex(ValueError, "chọn thêm Footprint"):
+                importer.import_part(
+                    "C209903",
+                    root / "CustomLib1.SchLib",
+                    root / "CustomLib1.PcbLib",
+                    root / "Library_Catalog.db",
+                    include_symbol=False,
+                    include_footprint=False,
+                    include_3d=True,
+                )
+
     def test_missing_symbol_is_restored_without_rewriting_existing_footprint(self) -> None:
         with tempfile.TemporaryDirectory(dir=ROOT / ".tools") as temp_dir:
             root = Path(temp_dir)

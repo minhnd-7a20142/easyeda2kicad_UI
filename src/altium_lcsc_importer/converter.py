@@ -505,6 +505,8 @@ class EasyEdaConverter:
         pcb_library_path: str,
         *,
         name_suffix: str = "",
+        symbol_name_suffix: str | None = None,
+        footprint_name_suffix: str | None = None,
         include_3d: bool = True,
         include_symbol: bool = True,
         include_footprint: bool = True,
@@ -519,9 +521,15 @@ class EasyEdaConverter:
         params = symbol_data.get("head", {}).get("c_para", {})
         lcsc = (result.get("lcsc") or result.get("szlcsc") or {}).get("number", "")
         mpn = params.get("Manufacturer Part") or result.get("title") or lcsc
-        symbol_name = _safe_name(f"{mpn}{name_suffix}", lcsc or "SYMBOL")
+        resolved_symbol_suffix = name_suffix if symbol_name_suffix is None else symbol_name_suffix
+        resolved_footprint_suffix = (
+            name_suffix if footprint_name_suffix is None else footprint_name_suffix
+        )
+        symbol_name = _safe_name(f"{mpn}{resolved_symbol_suffix}", lcsc or "SYMBOL")
         footprint_base = params.get("package") or package_detail.get("title") or f"{mpn}_FP"
-        footprint_name = _safe_name(f"{footprint_base}{name_suffix}", f"{lcsc}_FP")
+        footprint_name = _safe_name(
+            f"{footprint_base}{resolved_footprint_suffix}", f"{lcsc}_FP"
+        )
         converted = ConvertedPart(
             lcsc=lcsc,
             mpn=mpn,
@@ -540,6 +548,35 @@ class EasyEdaConverter:
         if include_symbol:
             self._convert_symbol(symbol_data, schlib, converted, pcb_library_path, params)
         return converted
+
+    def add_3d_to_existing_footprint(
+        self,
+        payload: dict[str, Any],
+        pcblib: AltiumPcbLib,
+        footprint: Any,
+        part: ConvertedPart,
+    ) -> None:
+        """Download and attach EasyEDA 3D data to an existing Altium footprint."""
+        package_detail = payload["result"].get("packageDetail") or {}
+        data = package_detail.get("dataStr")
+        if not data:
+            raise ValueError("Linh kiện không có footprint EasyEDA để định vị model 3D")
+
+        bbox = data.get("BBox") or {}
+        origin_x = _float(bbox.get("x")) + _float(bbox.get("width")) / 2.0
+        origin_y = _float(bbox.get("y")) + _float(bbox.get("height")) / 2.0
+
+        def xy(x: float, y: float) -> tuple[float, float]:
+            return (
+                (x - origin_x) * EASYEDA_UNIT_MILS,
+                (origin_y - y) * EASYEDA_UNIT_MILS,
+            )
+
+        model_nodes = [raw for raw in data.get("shape", []) if raw.startswith("SVGNODE~")]
+        if not model_nodes:
+            raise ValueError("Linh kiện này không có model 3D trên EasyEDA")
+        for raw in model_nodes:
+            self._add_3d(raw, pcblib, footprint, part, xy)
 
     def _convert_symbol(
         self,
