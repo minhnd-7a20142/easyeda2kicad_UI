@@ -6,6 +6,9 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from PIL import Image, ImageTk
 import catalog, jlcpcb_live as jlc
+import workspace_store as store
+from datetime import datetime
+from dataclasses import asdict
 from altium_lcsc_importer.easyeda_api import SearchResult, EasyEdaApi
 
 QUANTITIES = (1, 100, 1000, 10000)
@@ -102,7 +105,13 @@ def product(code, hint):
     )
 
 
-def search_parts(query, kind, only, page):
+def search_parts(query, kind, only, page, filters=None):
+    filters = filters or {}
+    category = filters.get("family", "")
+    sub = filters.get("subgroup", "")
+    selection = {k: [filters[k]] for k in ("maker", "package") if filters.get(k)}
+    terms = filters.get("terms", "").casefold().split()
+    key = store.cache_key([query, kind, only, page, filters])
     exact = bool(catalog.CODE.fullmatch(query))
     rows = []
     hints = {}
@@ -111,11 +120,24 @@ def search_parts(query, kind, only, page):
     with ThreadPoolExecutor(max_workers=2) as pool:
         easy = (
             pool.submit(EasyEdaApi().search, query)
-            if page == 0 and (kind != "Tên / mô tả" or exact)
+            if page == 0
+            and (exact or not (category or sub or selection))
+            and (kind != "Tên / mô tả" or exact)
             else None
         )
         live = (
-            pool.submit(jlc.search, query=query, in_stock_only=only, page=page)
+            pool.submit(
+                jlc.search,
+                query=query,
+                in_stock_only=only,
+                page=page,
+                family=category,
+                subgroup=sub,
+                selected=selection,
+                sort=("unit_price", False)
+                if filters.get("sort") == "Giá tăng"
+                else ("stock", True),
+            )
             if not exact and kind != "LCSC / MPN"
             else None
         )
@@ -164,7 +186,41 @@ def search_parts(query, kind, only, page):
         price.setdefault(code, (p.get("stock"), []))
     if only:
         rows = [r for r in rows if (price.get(r.lcsc, (None,))[0] or 0) > 0]
-    return rows, price, hints, total, notes
+    if not rows and notes:
+        saved = store.get("query", key)
+        if saved:
+            prior, price, hints, total, stamp = saved
+            return (
+                [SearchResult(**r) for r in prior],
+                price,
+                hints,
+                total,
+                ["Cache " + stamp],
+            )
+    if terms:
+        rows = [
+            r
+            for r in rows
+            if all(
+                t in (str(r) + " " + str(hints.get(r.lcsc, {}))).casefold()
+                for t in terms
+            )
+        ]
+    minimum = int(filters.get("minstock") or 0)
+    if minimum:
+        rows = [r for r in rows if (price.get(r.lcsc, (None,))[0] or 0) >= minimum]
+    if filters.get("sort") == "Giá tăng":
+        rows.sort(
+            key=lambda r: float(
+                money(price.get(r.lcsc, (0, []))[1], 1000).replace("—", "inf")
+            )
+        )
+    if filters.get("sort") == "Tồn giảm":
+        rows.sort(key=lambda r: price.get(r.lcsc, (0,))[0] or 0, reverse=True)
+    stamp = datetime.now().strftime("%d/%m %H:%M")
+    if rows:
+        store.put("query", key, [[asdict(r) for r in rows], price, hints, total, stamp])
+    return rows, price, hints, total, notes + [stamp]
 
 
 class Market:
@@ -288,10 +344,15 @@ class Market:
         self.after(70, self.drain_market)
 
     def enqueue(self, fn, done):
+        self.jobs = getattr(self, "jobs", 0) + 1
+        if hasattr(self, "busy") and self.jobs == 1:
+            self.busy.start(12)
+
         def run():
             try:
                 r = fn()
             except Exception as err:
+                store.log.exception("Task failed")
                 r = err
             self.tasks.put((done, r))
 
@@ -301,6 +362,9 @@ class Market:
         self.after(70, self.drain_market)
         while not self.tasks.empty():
             done, result = self.tasks.get()
+            self.jobs -= 1
+            if self.jobs == 0 and hasattr(self, "busy"):
+                self.busy.stop()
             done(result)
 
     def repeat(self):
@@ -312,7 +376,7 @@ class Market:
 
     def fetch(self, page):
         q = self._query_value()
-        if not q:
+        if not q and not getattr(self, "filters", {}).get("family"):
             self.status.set("Nhập mã LCSC, MPN hoặc mô tả")
             self.query_entry.focus_set()
             return
@@ -368,7 +432,9 @@ class Market:
                 f"{len(rows)} kết quả" + (" · " + " · ".join(notes) if notes else "")
             )
 
-        self.enqueue(lambda: search_parts(q, kind, only, page), done)
+        filters = dict(getattr(self, "filters", {}))
+        store.put("recent", q, kind)
+        self.enqueue(lambda: search_parts(q, kind, only, page, filters), done)
 
     def rate(self, i, name, stock, tiers):
         values = [name, f"{int(stock):,}" if stock is not None else "—"] + [

@@ -9,7 +9,10 @@ from market import Market
 from standard_ui import StandardUI
 
 
-class ExtendedUI(StandardUI, Market, original.ImporterUi):
+from tools_ui import Tools
+
+
+class ExtendedUI(Tools, StandardUI, Market, original.ImporterUi):
     def __init__(self):
         self.view = None
         self.pending = None
@@ -25,6 +28,7 @@ class ExtendedUI(StandardUI, Market, original.ImporterUi):
         self.tree.bind("<Double-1>", self.double, add="+")
         self.layout_workbench()
         self.setup_std()
+        self.configure_tools()
         if demo:
             self.state("zoomed")
             self._clear_query_placeholder()
@@ -32,7 +36,7 @@ class ExtendedUI(StandardUI, Market, original.ImporterUi):
             self.after(200, self._search)
 
     def layout_workbench(self):
-        self.title("LCSC / EasyEDA → Altium Library   ·   Workbench D")
+        self.title("LCSC / EasyEDA → Altium Library   ·   Workbench 2.0 Beta")
         self.geometry("1220x820")
         self.state("zoomed")
         self.minsize(960, 620)
@@ -87,7 +91,10 @@ class ExtendedUI(StandardUI, Market, original.ImporterUi):
         self.grip.place(relx=0.5, rely=0.5, anchor="center")
         for widget in (self.divider, self.grip):
             widget.bind("<B1-Motion>", self.resize_list)
-            widget.bind("<Double-Button-1>", lambda e: self.tree.configure(height=3))
+            widget.bind(
+                "<Double-Button-1>",
+                lambda e: self.tree.configure(height=getattr(self, "rows", 3)),
+            )
         bottom = self.import_button.master
         bottom.pack_forget()
         bottom.pack(side="bottom", before=area, fill="x", pady=(7, 0))
@@ -110,7 +117,8 @@ class ExtendedUI(StandardUI, Market, original.ImporterUi):
         area = self.tree.master
         available = area.winfo_height() - 195
         height = min(available, event.y_root - self.tree.winfo_rooty() - 28)
-        self.tree.configure(height=max(2, round(height / 27)))
+        self.rows = max(2, round(height / 27))
+        self.tree.configure(height=self.rows)
 
     def set_lib_caption(self):
         self.lib_btn.configure(
@@ -303,7 +311,7 @@ class ExtendedUI(StandardUI, Market, original.ImporterUi):
 
             item = self.results[int(self.tree.selection()[0])]
             url = preview.address(item.lcsc, item.mpn) + "&theme=" + self.theme
-            self.tree.configure(height=3)
+            self.tree.configure(height=getattr(self, "rows", 3))
             self.divider.grid(row=1, column=0, columnspan=3, sticky="ew")
             self.tree.master.rowconfigure(2, weight=12)
             self.panel.grid(row=2, column=0, columnspan=3, sticky="nsew")
@@ -318,6 +326,8 @@ class ExtendedUI(StandardUI, Market, original.ImporterUi):
             self.status.set("Preview: " + str(exc))
 
     def close_view(self):
+        self.save_ui()
+        self.cancel.set()
         if self.view:
             self.view.close()
         self.destroy()

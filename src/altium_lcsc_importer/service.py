@@ -128,6 +128,58 @@ class LibraryImporter:
         include_3d: bool = True,
         backup_existing: bool = True,
     ) -> ImportResult:
+        from .revision import stage, publish, ensure_idle
+
+        paths = [Path(x).resolve() for x in (schlib_path, pcblib_path, catalog_path)]
+        with stage(paths) as (copies, before):
+            result = self._prepare(
+                lcsc,
+                *copies,
+                duplicate_mode=duplicate_mode,
+                include_symbol=include_symbol,
+                include_footprint=include_footprint,
+                include_3d=include_3d,
+                backup_existing=False,
+                targets=paths,
+            )
+            if result.status == "imported":
+                if (
+                    include_symbol
+                    and include_footprint
+                    and all(p.exists() for p in copies[:2])
+                ):
+                    from .audit import validate_pair
+
+                    validate_pair(
+                        AltiumSchLib(copies[0]),
+                        AltiumPcbLib(copies[1]),
+                        result.part.symbol_name,
+                        result.part.footprint_name,
+                    )
+                ensure_idle(copies[2])
+                saved = publish(
+                    paths,
+                    [q if q.exists() else None for q in copies],
+                    before,
+                    lcsc + " · " + result.part.mpn,
+                )
+                result.backups = saved if backup_existing else []
+            return result
+
+    def _prepare(
+        self,
+        lcsc: str,
+        schlib_path: Path,
+        pcblib_path: Path,
+        catalog_path: Path,
+        *,
+        targets,
+        duplicate_mode: str = "skip",
+        include_symbol: bool = True,
+        include_footprint: bool = True,
+        include_3d: bool = True,
+        backup_existing: bool = True,
+    ) -> ImportResult:
         if not (include_symbol or include_footprint or include_3d):
             raise ValueError("Hãy chọn ít nhất một mục: Symbol, Footprint hoặc 3D")
 
@@ -141,12 +193,20 @@ class LibraryImporter:
         params = payload["result"]["dataStr"]["head"].get("c_para", {})
         mpn = params.get("Manufacturer Part") or payload["result"].get("title") or lcsc
         base_symbol = mpn
-        base_footprint = params.get("package") or payload["result"].get("packageDetail", {}).get("title")
+        base_footprint = params.get("package") or payload["result"].get(
+            "packageDetail", {}
+        ).get("title")
 
-        schlib = AltiumSchLib(schlib_path) if schlib_path.exists() else AltiumSchLib(show_comments_designators=True)
+        schlib = (
+            AltiumSchLib(schlib_path)
+            if schlib_path.exists()
+            else AltiumSchLib(show_comments_designators=True)
+        )
         pcblib = AltiumPcbLib(pcblib_path) if pcblib_path.exists() else AltiumPcbLib()
         symbol_exists = bool(schlib.get_symbol(base_symbol))
-        footprint_exists = bool(base_footprint and pcblib.find_footprint(base_footprint))
+        footprint_exists = bool(
+            base_footprint and pcblib.find_footprint(base_footprint)
+        )
         catalog_entry = find_catalog_entry(catalog_path, lcsc)
         model_exists = bool(
             footprint_exists and catalog_entry and catalog_entry.get("3D Model")
@@ -170,15 +230,12 @@ class LibraryImporter:
         convert_footprint = include_footprint
         convert_3d = include_3d
         add_3d_to_existing = False
-        selected_item_exists = (
-            (include_symbol and symbol_exists)
-            or (include_footprint and footprint_exists)
+        selected_item_exists = (include_symbol and symbol_exists) or (
+            include_footprint and footprint_exists
         )
         if duplicate_mode == "rename" and selected_item_exists:
             index = 2
-            while (
-                include_symbol and schlib.get_symbol(f"{base_symbol}_{index}")
-            ) or (
+            while (include_symbol and schlib.get_symbol(f"{base_symbol}_{index}")) or (
                 include_footprint
                 and base_footprint
                 and pcblib.find_footprint(f"{base_footprint}_{index}")
@@ -199,11 +256,38 @@ class LibraryImporter:
             add_3d_to_existing = True
 
         converter = self.converter_type(self.api.download_step)
+        if (
+            footprint_exists
+            and not convert_footprint
+            and ((convert_symbol and include_footprint) or add_3d_to_existing)
+        ):
+            from .audit import signature
+
+            candidate = AltiumPcbLib()
+            probe = self.converter_type(self.api.download_step).convert(
+                payload,
+                AltiumSchLib(),
+                candidate,
+                str(targets[1]),
+                include_symbol=False,
+                include_footprint=True,
+                include_3d=False,
+            )
+            with tempfile.TemporaryDirectory() as scratch:
+                probe_path = Path(scratch) / "candidate.PcbLib"
+                candidate.save(probe_path)
+                expected = AltiumPcbLib(probe_path).find_footprint(probe.footprint_name)
+            if expected is None or signature(expected) != signature(
+                pcblib.find_footprint(base_footprint)
+            ):
+                raise ValueError(
+                    "Footprint trùng tên nhưng khác pad. Chọn rename và tải cả footprint."
+                )
         part = converter.convert(
             payload,
             schlib,
             pcblib,
-            str(pcblib_path),
+            str(targets[1]),
             name_suffix=suffix,
             symbol_name_suffix=suffix if include_symbol else "",
             footprint_name_suffix=suffix if include_footprint else "",
@@ -214,7 +298,9 @@ class LibraryImporter:
         if add_3d_to_existing:
             footprint = pcblib.find_footprint(base_footprint)
             if footprint is None:
-                raise ValueError(f"Không tìm thấy footprint {base_footprint} trong PcbLib")
+                raise ValueError(
+                    f"Không tìm thấy footprint {base_footprint} trong PcbLib"
+                )
             converter.add_3d_to_existing_footprint(payload, pcblib, footprint, part)
 
         if not convert_3d and not convert_footprint and catalog_entry:
@@ -232,7 +318,9 @@ class LibraryImporter:
         changed_libraries: list[str] = []
         write_pcblib = convert_footprint or add_3d_to_existing
         if convert_symbol or write_pcblib:
-            temp_dir = Path(tempfile.mkdtemp(prefix="altium_lcsc_", dir=schlib_path.parent))
+            temp_dir = Path(
+                tempfile.mkdtemp(prefix="altium_lcsc_", dir=schlib_path.parent)
+            )
             temp_sch = temp_dir / schlib_path.name
             temp_pcb = temp_dir / pcblib_path.name
             try:
@@ -253,7 +341,9 @@ class LibraryImporter:
                     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
                     for _staged, destination in staged_files:
                         if destination.exists():
-                            backup = destination.with_name(f"{destination.name}.{stamp}.bak")
+                            backup = destination.with_name(
+                                f"{destination.name}.{stamp}.bak"
+                            )
                             shutil.copy2(destination, backup)
                             backups.append(backup)
                 for staged, destination in staged_files:
@@ -261,7 +351,9 @@ class LibraryImporter:
             finally:
                 shutil.rmtree(temp_dir, ignore_errors=True)
 
-        update_catalog(catalog_path, part, schlib_path, pcblib_path)
+        update_catalog(
+            catalog_path, part, targets[0], targets[1], reference_path=targets[2]
+        )
         if not catalog_entry:
             changed_libraries.append("Catalog")
 
@@ -276,4 +368,3 @@ class LibraryImporter:
             message=message,
             backups=backups,
         )
-

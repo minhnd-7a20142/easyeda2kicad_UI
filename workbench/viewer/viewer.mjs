@@ -691,6 +691,7 @@ export async function showModel(container, payload, signal, options = {}) {
             addObj(cadGroup, asset);
         }
         const cadBounds = new Box3().setFromObject(cadGroup);
+        options.onBounds?.(cadBounds.getSize(new Vector3()).toArray(),cadBounds.min.toArray(),cadBounds.max.toArray());
         const cadSize = cadBounds.getSize(new Vector3()).length();
         if (!Number.isFinite(cadSize) || cadSize <= 0) throw new Error("The 3D model contains no visible geometry.");
 
@@ -851,6 +852,26 @@ export async function showModel(container, payload, signal, options = {}) {
         };
         const raycaster = new Raycaster();
         const pointerNdc = new Vector2();
+        if(options.onMeasure){
+            let first=null;
+            renderer.domElement.addEventListener("click", e=>{
+                if(!e.shiftKey)return;
+                const rect=renderer.domElement.getBoundingClientRect();
+                pointerNdc.set(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height);
+                raycaster.setFromCamera(pointerNdc,camera);
+                const hit=raycaster.intersectObject(cadGroup,true)[0];
+                if(!hit)return;
+                const point=cadGroup.worldToLocal(hit.point.clone());
+                const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+                const world=hit.point.clone();
+                if(!first){first={point,normal,world};options.onMeasure("Chọn điểm thứ hai");return}
+                const delta=point.clone().sub(first.point);
+                const parallel=Math.abs(normal.dot(first.normal))>.99999;
+                const gap=Math.abs(world.sub(first.world).dot(first.normal));
+                options.onMeasure("D "+delta.length().toFixed(3)+" mm · ΔXYZ "+delta.toArray().map(x=>x.toFixed(3)).join(" / ")+(parallel?" · Mặt song song ≈ "+gap.toFixed(3)+" mm":""));
+                first=null;
+            });
+        }
         let lastHoveredPad = null;
         let clickStart = null;
         const pickPadNum = (event) => {

@@ -1,0 +1,10 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src 'self'">
+<style>
+body{background:#20262d;color:#eef6fc;font:13px "Segoe UI";margin:10px}header,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}strong{color:#9ad9ff}button{cursor:pointer;background:#324657;color:white;border:1px solid #678399;padding:5px 10px;border-radius:4px}main{display:grid;grid-template-columns:1fr 1fr;gap:8px}img,#model{height:55vh;width:100%;object-fit:contain;background:white}#fp{background:#101821}img{cursor:zoom-in}img.big{position:fixed;inset:0;height:100vh;z-index:5;cursor:zoom-out}pre{white-space:pre-wrap;line-height:1.6}#warn{color:#ffca72}p{margin:6px 0}#model canvas{max-width:100%}input{width:72px} @media print{nav,button{display:none}body{color:black;background:white}img{height:35vh}}
+</style>
+<header><strong id="name"></strong><nav><button id="symbol">SYM.svg</button><button id="footprint">FOOT.svg</button><button id="png">FOOT.png</button><button id="print">In / PDF</button><button id="show">STEP 3D</button></nav></header>
+<p id="warn"></p><main><img id="sym" alt="Symbol"><img id="fp" alt="Footprint"></main>
+<div id="model" hidden></div><p id="extent"></p><strong id="measurement"></strong>
+<p id="matches"></p><p>Kiểm tra bao STEP theo datasheet (mm) <input id="x" type="number" placeholder="X"> <input id="y" type="number" placeholder="Y"> <input id="z" type="number" placeholder="Z"> <button id="delta">Sai lệch</button> <span id="error"></span></p>
+<pre id="pads"></pre><script type="module" src="review.js"></script></html>

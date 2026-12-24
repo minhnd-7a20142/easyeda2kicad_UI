@@ -340,8 +340,8 @@ def _part_row(
     }
 
 
-def update_catalog(path: Path, part: ConvertedPart, schlib: Path, pcblib: Path) -> None:
-    row = _part_row(path, part, schlib, pcblib)
+def update_catalog(path: Path, part: ConvertedPart, schlib: Path, pcblib: Path, *, reference_path=None) -> None:
+    row = _part_row(reference_path or path, part, schlib, pcblib)
     if _is_excel(path):
         rows = _read_excel_rows(path)
         replacement_index = next(

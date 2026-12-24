@@ -1,11 +1,13 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import hashlib
+import workspace_store as store
 from standardize import (
     Importer,
     LIBS,
     ORIG,
     POLAR,
+    BLOCKS,
     TYPES,
     draw,
     inspect_part,
@@ -63,7 +65,7 @@ class Dialog(tk.Toplevel):
         )
         ttk.Label(
             self,
-            text="    Áp dụng riêng cho mã đang chọn trong phiên này. Preview chính vẫn hiển thị bản EasyEDA.",
+            text="    Áp dụng riêng cho mã đang chọn và lưu trên máy. Preview chính vẫn hiển thị bản EasyEDA.",
         ).grid(row=1, sticky="w")
         self.book = ttk.Notebook(self)
         self.book.grid(row=2, sticky="nsew", padx=14, pady=10)
@@ -263,8 +265,10 @@ class Dialog(tk.Toplevel):
         self.put("positive", i["pos"])
         self.confirm.set(False)
         self.put("pre", i["pre"])
-        self.put("srule", "{TYPE}_{MPN}")
-        self.put("frule", "{PKG}_{LCSC}")
+        rule = store.get("rules", family, {})
+        self.put("span", rule.get("span", 400))
+        self.put("srule", rule.get("symbol", "{TYPE}_{MPN}"))
+        self.put("frule", rule.get("foot", "{PKG}_{LCSC}"))
         self.put("fpchoice", ORIG)
         for name in LIBS:
             kind, size = name.split()
@@ -344,6 +348,17 @@ class Dialog(tk.Toplevel):
         surface.delete("all")
         w = surface.winfo_width() / 2
         kind = self.val("family")
+        if kind in BLOCKS:
+            surface.create_rectangle(w - 60, 12, w + 60, 74, outline="#9cd6ff")
+            surface.create_text(
+                w, 42, text=f"{kind} · {len(self.info['pins'])} pin", fill="#9cd6ff"
+            )
+            for side in (-1, 1):
+                for y in (22, 42, 62):
+                    surface.create_line(
+                        w + side * 60, y, w + side * 80, y, fill="#9cd6ff"
+                    )
+            return
         if kind == ORIG or len(self.info["pins"]) != 2:
             surface.create_text(
                 w, 42, text="Symbol gốc · xem tại Preview", fill="#9cd6ff"
@@ -405,6 +420,7 @@ class Dialog(tk.Toplevel):
             self.summary.configure(text=str(exc))
 
     def reset(self):
+        store.remember(self.code, None, None)
         self.owner.importer.profiles.pop(self.code, None)
         self.owner._selection_changed()
         self.owner.status.set("Đã dùng lại EasyEDA cho " + self.code)
@@ -431,7 +447,14 @@ class Dialog(tk.Toplevel):
                 o["hash"] = hashlib.sha256(
                     Path(o["library"] or o["step"]).read_bytes()
                 ).hexdigest()
+            rule = store.get("rules", self.info["family"], {})
+            missing = [
+                k for k in rule.get("required", []) if k and not o["params"].get(k)
+            ]
+            if missing:
+                raise ValueError("Thiếu tham số: " + ", ".join(missing))
             validate(o, self.payload)
+            store.remember(self.code, o, self.payload)
             self.owner.importer.profiles[self.code] = (o, self.payload)
             self.owner.sync_std()
             self.owner.status.set("Đã áp dụng cho " + self.code)
@@ -443,6 +466,7 @@ class Dialog(tk.Toplevel):
 class StandardUI:
     def setup_std(self):
         self.importer = Importer()
+        self.importer.profiles.update(store.load_profiles())
         self.std = ttk.Button(
             self.import_button.master,
             text="Chuẩn hóa…",

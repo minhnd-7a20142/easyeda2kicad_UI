@@ -1365,7 +1365,28 @@ $("cad-footprint").addEventListener("pointerleave", () => {
     }
 });
 
-let measureMeta = null;
+let measureMeta = null, dimCode;
+for(const id of ["save-dim","load-dim"]){
+    const button=$(id), label=button.textContent;
+    button.onclick=async()=>{
+        const meta=measureMeta, code=dimCode, save=id==="save-dim";
+        const body=JSON.stringify(measurements);
+        button.disabled=true;
+        try {
+            const bytes=new TextEncoder().encode(JSON.stringify(meta));
+            const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),n=>n.toString(16).padStart(2,"0")).join("");
+            const response=await fetch("measure/"+code+"/"+hash,save?{method:"POST",body}:{cache:"no-store"});
+            if(!response.ok) throw Error();
+            const data=save?null:await response.json();
+            if(meta!==measureMeta||code!==dimCode)return;
+            if(!save&&data&&body===JSON.stringify(measurements)){
+                cancelSmart(); measurements=data; renderMeasureOverlay();
+            }
+            button.textContent=save?"Đã lưu":!data?"Chưa lưu":measurements===data?"Đã tải":"Đo đã đổi";
+        }catch{button.textContent="Lỗi đo";}
+        finally{setTimeout(()=>{button.disabled=false;button.textContent=label},1500);}
+    };
+}
 let measureSnapPoints = [];
 let measureSnapEnabled = true;
 const measureUnitModes = ["both", "mm", "mil"];
@@ -1655,10 +1676,11 @@ function openFootprintMeasure(smart=false) {
     smartMode = smart;
     smartEnd = null;
     smartAxis = null;
-    $("auto-size").hidden = $("smart-undo").hidden = $("size-data").hidden = !smart;
+    $("save-dim").hidden = $("load-dim").hidden = $("auto-size").hidden = $("smart-undo").hidden = $("size-data").hidden = !smart;
     cadZoom.classList.toggle("smart",smart);
     $("measure-help").textContent = smart ? "Chọn 2 điểm · Di chuyển rồi nhấp để đặt kích thước · Space khóa hướng · Shift bỏ bắt điểm · Esc hủy" : normalHelp;
     measureMeta = cadFootprintPads;
+    dimCode=active.part.code;
     measureSnapPoints = buildMeasureSnapPoints(measureMeta);
     if(smart){smartAuto=true;$("auto-size").setAttribute("aria-pressed","true");initSizes();}
     measureStart = null; if(smartMode) cancelSmart();

@@ -9,7 +9,8 @@ from altium_lcsc_importer.easyeda_api import EasyEdaApi
 ROOT = Path(__file__).resolve().parent / "templates"
 LIBS = {p.stem.split(" - ")[-1]: p for p in ROOT.glob("*.PcbLib")}
 ORIG = "EasyEDA"
-TYPES = [ORIG, "R", "C", "C phân cực", "L", "D", "LED"]
+BLOCKS = ["IC", "Connector", "Relay", "BJT", "MOSFET"]
+TYPES = [ORIG, *BLOCKS, "R", "C", "C phân cực", "L", "D", "LED"]
 POLAR = ("C phân cực", "D", "LED")
 
 
@@ -116,7 +117,12 @@ def validate(opt, payload):
     ids = [p["designator"] for p in info["pins"]]
     family = opt["family"]
     if family != ORIG:
-        if len(ids) != 2 or len(set(ids)) != 2:
+        if family in BLOCKS:
+            if len(ids) < 2 or len(ids) != len(set(ids)) or not all(ids):
+                raise ValueError("Mẫu khối cần các chân có mã riêng biệt.")
+            if family in ("BJT", "MOSFET") and len(ids) < 3:
+                raise ValueError("Cần ít nhất 3 chân.")
+        elif len(ids) != 2 or len(set(ids)) != 2:
             raise ValueError("Mẫu này cần đúng hai chân riêng biệt.")
         raw_fp = (payload["result"].get("packageDetail") or {}).get("dataStr") or {}
         if raw_fp and set(ids) != set(pads(raw_fp)):
@@ -167,9 +173,39 @@ def validate(opt, payload):
     return info
 
 
+def block_size(pp):
+    return max(500, 100 * (2 + max(len(str(p["name"])) for p in pp))), 100 * (
+        (len(pp) + 3) // 4
+    )
+
+
 def draw(sym, opt, info):
     kind = opt["family"]
     pp = info["pins"]
+    if kind in BLOCKS:
+        w, h = block_size(pp)
+        for side in (-1, 1):
+            sym.add_line(side * w, -h, side * w, h, color=136)
+            sym.add_line(-w, side * h, w, side * h, color=136)
+        rows = (len(pp) + 1) // 2
+        for i, p in enumerate(pp):
+            left = i < rows
+            row = i if left else len(pp) - 1 - i
+            sym.add_pin(
+                c.make_sch_pin(
+                    designator=p["designator"],
+                    name=p["name"],
+                    location_mils=c.SchPointMils(
+                        -w if left else w, h - 100 - row * 100
+                    ),
+                    orientation=c.Rotation90.DEG_180 if left else c.Rotation90.DEG_0,
+                    length_mils=100,
+                    name_visible=True,
+                    designator_visible=True,
+                    electrical_type=c._electrical(p["type"]),
+                )
+            )
+        return
     if kind not in POLAR:
         pp = sorted(pp, key=lambda p: p["designator"])
     if kind in POLAR:
@@ -322,10 +358,15 @@ class ProfileConverter(c.EasyEdaConverter):
         custom = opt["family"] != ORIG
         meta = dict(opt["params"], pre=opt["pre"])
         if custom:
+            w, h = (
+                block_size(inspect_part(raw)["pins"])
+                if opt["family"] in BLOCKS
+                else (100, 50)
+            )
             data = dict(
                 data,
                 shape=[],
-                BBox={"x": -10, "y": -5, "width": 20, "height": 10},
+                BBox={"x": -w / 10, "y": -h / 10, "width": w / 5, "height": h / 5},
                 head=dict(data["head"], x=0, y=0),
             )
         super()._convert_symbol(data, sch, part, path, meta)
