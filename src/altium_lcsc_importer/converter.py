@@ -625,31 +625,34 @@ class EasyEdaConverter:
         label_x, label_y = xy(bbox_right, bbox_top)
         label_x += 100
         symbol.add_designator(params.get("pre", "U?"), label_x, label_y)
-        symbol.add_parameter(
-            "Comment",
-            part.mpn,
-            x=label_x,
-            y=label_y - 100,
-            is_hidden=False,
-        )
-        symbol.add_parameter("LCSC Part #", part.lcsc, is_hidden=True)
-        symbol.add_parameter("Manufacturer", part.manufacturer, is_hidden=True)
-        symbol.add_parameter("Manufacturer Part", part.mpn, is_hidden=True)
-        symbol.add_parameter(
-            "EasyEDA URL",
-            f"https://easyeda.com/component/{part.easyeda_uuid}",
-            is_hidden=True,
-        )
-        for key, value in params.items():
-            if key not in {
-                "pre",
-                "name",
-                "package",
-                "Manufacturer",
-                "Manufacturer Part",
-                "Supplier Part",
-            } and value:
-                symbol.add_parameter(str(key), str(value), is_hidden=True)
+        if getattr(self, "database_symbol", False):
+            symbol.add_parameter("Comment", "=Value", x=label_x, y=label_y - 100, is_hidden=False)
+        else:
+            symbol.add_parameter(
+                "Comment",
+                part.mpn,
+                x=label_x,
+                y=label_y - 100,
+                is_hidden=False,
+            )
+            symbol.add_parameter("LCSC Part #", part.lcsc, is_hidden=True)
+            symbol.add_parameter("Manufacturer", part.manufacturer, is_hidden=True)
+            symbol.add_parameter("Manufacturer Part", part.mpn, is_hidden=True)
+            symbol.add_parameter(
+                "EasyEDA URL",
+                f"https://easyeda.com/component/{part.easyeda_uuid}",
+                is_hidden=True,
+            )
+            for key, value in params.items():
+                if key not in {
+                    "pre",
+                    "name",
+                    "package",
+                    "Manufacturer",
+                    "Manufacturer Part",
+                    "Supplier Part",
+                } and value:
+                    symbol.add_parameter(str(key), str(value), is_hidden=True)
 
         raw_shapes = data.get("shape", [])
         for raw in raw_shapes:
@@ -708,6 +711,8 @@ class EasyEdaConverter:
             except Exception as exc:
                 part.warnings.append(f"Bỏ qua pin {pin_data['designator']}: {exc}")
 
+        if getattr(self, "database_symbol", False):
+            return
         symbol.add_footprint(
             part.footprint_name,
             library_name=pcb_library_path,

@@ -312,6 +312,10 @@ def copy_fp(lib, part, opt):
     new = lib.add_existing_footprint(f, description=part.description)
     if new.name != part.footprint_name:
         lib.rename_footprint(new, part.footprint_name)
+    if opt.get("shared"):
+        new.set_parameter("LCSC Part #", "")
+        new.set_parameter("Manufacturer Part", "")
+        return
     new.set_parameter("LCSC Part #", part.lcsc)
     new.set_parameter("Manufacturer Part", part.mpn)
 

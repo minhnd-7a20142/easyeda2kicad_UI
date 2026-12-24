@@ -130,6 +130,10 @@ class Tools:
             raise ValueError("Chọn đủ bộ thư viện")
         return [Path(v).resolve() for v in vals]
 
+    def database_library(self):
+        import db_library
+        db_library.dialog(self)
+
     def configure_tools(self):
         self.filters = {}
         self.cancel = threading.Event()
@@ -149,6 +153,7 @@ class Tools:
         btn("★", self.star)
         btn("+ So sánh", self.pick)
         btn("So sánh", self.compare)
+        btn("DbLib", self.database_library)
         btn("BOM / Lô", self.batch)
         btn("Xem Altium", self.converted)
         btn("EasyEDA", self.load_view)
@@ -172,6 +177,7 @@ class Tools:
                 ("Phiên bản mẫu", self.versions),
             ],
             "Thư viện": [
+                ("Database Library…", self.database_library),
                 ("Kiểm tra toàn bộ", self.health),
                 ("Lưu bộ đường dẫn", self.save_paths),
                 ("Mở bộ đường dẫn", lambda: self.recall("libraries")),

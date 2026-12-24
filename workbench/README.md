@@ -1,6 +1,6 @@
-# EasyEDA2Altium Workbench D
+# EasyEDA2Altium Workbench 2.1 Beta
 
-Nhánh này dùng phần ứng dụng Altium từ tag `easyeda2altium-v1.0.3`. Chạy `Build-Workbench.cmd` ở thư mục gốc trên Windows x64 với Python 3.12, Node.js/npm, PowerShell và WebView2 Runtime. Sau khi build, mở `release/EasyEDA2Altium-1.0.3-Workbench-D.exe`. Để chạy mã nguồn sau bước chuẩn bị, dùng `.venv\Scripts\python.exe workbench\overlay.py`. Lệnh `python app.py` vẫn mở giao diện cơ bản.
+[Hướng dẫn đầy đủ](../HUONG-DAN-WORKBENCH.md) · [Dựng và chạy](../HUONG-DAN-WORKBENCH.md#cai) · [Database Library](../HUONG-DAN-WORKBENCH.md#db)
 
 ## Chuẩn hóa
 
@@ -8,7 +8,7 @@ Nhánh này dùng phần ứng dụng Altium từ tag `easyeda2altium-v1.0.3`. C
 2. Chọn symbol gốc hoặc mẫu hai chân R, C, C phân cực, L, D, LED với khoảng cách 300 hoặc 400 mil. Đối chiếu gợi ý chân dương/anode với datasheet. Dấu cực được suy luận từ tên chân hoặc ký hiệu, có thể sai.
 3. Chỉnh designator, comment, tham số, tên symbol và footprint. Có thể dùng {MPN}, {LCSC}, {PKG}, {TYPE}, {VALUE} và {MFR}. Mã LCSC và MPN gốc được giữ riêng.
 4. Chọn footprint EasyEDA, mẫu RES/CAP hoặc footprint từ PcbLib. Mẫu Workbench dùng kích thước danh định. Kiểm tra kích thước, hướng, pad và chiều cao trước sản xuất. Kiểm tra số pad tự động không chứng minh tương thích cơ khí. Mẫu PcbLib giữ model nhúng. Với footprint EasyEDA có thể chọn STEP cục bộ và đặt X/Y/Z (mm), góc Z (độ).
-5. Bấm **Áp dụng** để dùng cấu hình cho thao tác tải và import tiếp theo của mã này trong phiên. Nút **Dùng bản gốc EasyEDA** xóa cấu hình của mã đang chọn. Preview chính và Smart Size hiển thị dữ liệu nguồn, hình trong hộp thoại minh họa symbol tùy chỉnh. Kiểm tra kết quả trong Altium trước khi sử dụng.
+5. Bấm **Áp dụng** để dùng cấu hình cho thao tác tải và import tiếp theo của mã này trên máy. Nút **Dùng bản gốc EasyEDA** xóa cấu hình của mã đang chọn. Preview chính và Smart Size hiển thị dữ liệu nguồn, hình trong hộp thoại minh họa symbol tùy chỉnh. Kiểm tra kết quả trong Altium trước khi sử dụng.
 
 ## Kiểm thử và nguồn
 

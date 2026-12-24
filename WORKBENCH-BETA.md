@@ -1,3 +1,5 @@
+> [Xem hướng dẫn hiện hành cho Workbench 2.1 Beta](HUONG-DAN-WORKBENCH.md)
+
 ## Workbench 2.0 Beta
 
 Dựng bằng Build-Workbench.cmd trên Windows với Python 3.12, Node.js và WebView2 Runtime. Kiểm thử bằng python -m unittest discover -s tests. Dùng bản sao thư viện khi đánh giá bản beta.

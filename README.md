@@ -1,6 +1,12 @@
-## EasyEDA2Altium Workbench D
+# EasyEDA2Altium Workbench 2.1 Beta
 
-[Hướng dẫn build và chuẩn hóa linh kiện](workbench/README.md) · Chạy `Build-Workbench.cmd` trên Windows x64.
+**[Hướng dẫn sử dụng toàn bộ tính năng bằng tiếng Việt](HUONG-DAN-WORKBENCH.md)**
+
+[Tải và import SchLib/PcbLib](HUONG-DAN-WORKBENCH.md#nhap) · [Database Library và ví dụ hai điện trở 0603](HUONG-DAN-WORKBENCH.md#db) · [Preview và Smart Size](HUONG-DAN-WORKBENCH.md#cad) · [BOM](HUONG-DAN-WORKBENCH.md#bom) · [Khôi phục](HUONG-DAN-WORKBENCH.md#khoiphuc)
+
+Trên Windows x64, cài Python 3.12, Node.js/npm và WebView2 Runtime, chạy `Build-Workbench.cmd` rồi mở `release/EasyEDA2Altium-2.1-Beta.exe`. Xem [cài đặt chi tiết](HUONG-DAN-WORKBENCH.md#cai). Phần EasyEDALoader bên dưới dành cho plugin riêng.
+
+---
 
 # EasyEDALoader với thư viện đích tùy chọn
 
