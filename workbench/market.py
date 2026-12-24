@@ -1,5 +1,5 @@
 import json, re, threading, queue, os, io, tempfile, webbrowser
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.parse import urlparse
 import tkinter as tk
@@ -105,13 +105,64 @@ def product(code, hint):
     )
 
 
-def search_parts(query, kind, only, page, filters=None):
+def combine(query, source, hints):
+    rows = list(source)
+    known = {r.lcsc for r in rows}
+    for code, p in hints.items():
+        if code not in known:
+            rows.append(
+                SearchResult(
+                    code,
+                    p["mpn"],
+                    p["maker"],
+                    p["package"],
+                    p["description"],
+                    p["stock"],
+                )
+            )
+    package = re.search(
+        r"(?<!\S)(01005|0201|0402|0603|0805|1206|1210|1812|2010|2512)(?!\S)", query
+    )
+    if package and len(query.split()) > 1:
+        pattern = re.compile(r"(?<![0-9])" + package.group(1) + r"(?![0-9])")
+        rows = [
+            r
+            for r in rows
+            if pattern.search(
+                r.package or hints.get(r.lcsc, {}).get("package") or r.description or ""
+            )
+        ]
+    return rows
+
+
+def search_parts(
+    query,
+    kind,
+    only,
+    page,
+    filters=None,
+    *,
+    progress=None,
+    refresh=False,
+    cancelled=lambda: False,
+):
     filters = filters or {}
     category = filters.get("family", "")
     sub = filters.get("subgroup", "")
     selection = {k: [filters[k]] for k in ("maker", "package") if filters.get(k)}
     terms = filters.get("terms", "").casefold().split()
     key = store.cache_key([query, kind, only, page, filters])
+    if not refresh:
+        cached = store.get("query", key, ttl=120)
+        if cached:
+            prior, price, hints, total, stamp = cached
+            return (
+                [SearchResult(**r) for r in prior],
+                price,
+                hints,
+                total,
+                ["Cache " + stamp],
+            )
     exact = bool(catalog.CODE.fullmatch(query))
     rows = []
     hints = {}
@@ -141,42 +192,41 @@ def search_parts(query, kind, only, page, filters=None):
             if not exact and kind != "LCSC / MPN"
             else None
         )
-        if easy:
+        for future in as_completed([f for f in (easy, live) if f]):
+            if cancelled():
+                return
             try:
-                rows = easy.result()
+                if future is easy:
+                    rows = future.result()
+                else:
+                    _, total, items = future.result()
+                    hints = {item["code"]: item for item in items}
             except Exception:
-                notes.append("EasyEDA không phản hồi")
-        if live:
-            try:
-                _, total, items = live.result()
-                hints = {i["code"]: i for i in items}
-            except Exception:
-                notes.append("Thiếu dữ liệu JLCPCB")
-    known = {r.lcsc for r in rows}
-    for code, p in hints.items():
-        if code not in known:
-            rows.append(
-                SearchResult(
-                    code,
-                    p["mpn"],
-                    p["maker"],
-                    p["package"],
-                    p["description"],
-                    p["stock"],
+                notes.append(
+                    "EasyEDA không phản hồi"
+                    if future is easy
+                    else "Thiếu dữ liệu JLCPCB"
                 )
-            )
-    package = re.search(
-        r"(?<!\S)(01005|0201|0402|0603|0805|1206|1210|1812|2010|2512)(?!\S)", query
-    )
-    if package and len(query.split()) > 1:
-        pattern = re.compile(r"(?<![0-9])" + package.group(1) + r"(?![0-9])")
-        rows = [
-            r
-            for r in rows
-            if pattern.search(
-                r.package or hints.get(r.lcsc, {}).get("package") or r.description or ""
-            )
-        ]
+            if progress and not (
+                only
+                or terms
+                or filters.get("minstock")
+                or filters.get("sort") in ("Giá tăng", "Tồn giảm")
+            ):
+                found = combine(query, rows, hints)
+                if found:
+                    progress(
+                        (
+                            found,
+                            {k: (v.get("stock"), []) for k, v in hints.items()},
+                            hints,
+                            total,
+                            ["Đang cập nhật…"],
+                        )
+                    )
+    rows = combine(query, rows, hints)
+    if cancelled():
+        return
     try:
         price = quotes([r.lcsc for r in rows])
     except Exception:
@@ -218,7 +268,7 @@ def search_parts(query, kind, only, page, filters=None):
     if filters.get("sort") == "Tồn giảm":
         rows.sort(key=lambda r: price.get(r.lcsc, (0,))[0] or 0, reverse=True)
     stamp = datetime.now().strftime("%d/%m %H:%M")
-    if rows:
+    if rows and not notes and not cancelled():
         store.put("query", key, [[asdict(r) for r in rows], price, hints, total, stamp])
     return rows, price, hints, total, notes + [stamp]
 
@@ -341,7 +391,7 @@ class Market:
                 l.grid(row=i, column=col, sticky="ew", padx=1)
                 line.append(l)
             self.table.append(line)
-        self.after(70, self.drain_market)
+        self.after(30, self.drain_market)
 
     def enqueue(self, fn, done):
         self.jobs = getattr(self, "jobs", 0) + 1
@@ -354,14 +404,17 @@ class Market:
             except Exception as err:
                 store.log.exception("Task failed")
                 r = err
-            self.tasks.put((done, r))
+            self.tasks.put((done, r, True))
 
         threading.Thread(target=run, daemon=True).start()
 
     def drain_market(self):
-        self.after(70, self.drain_market)
+        self.after(30, self.drain_market)
         while not self.tasks.empty():
-            done, result = self.tasks.get()
+            done, result, complete = self.tasks.get()
+            if not complete:
+                done(result)
+                continue
             self.jobs -= 1
             if self.jobs == 0 and hasattr(self, "busy"):
                 self.busy.stop()
@@ -374,7 +427,7 @@ class Market:
     def _search(self):
         self.fetch(0)
 
-    def fetch(self, page):
+    def fetch(self, page, refresh=False):
         q = self._query_value()
         if not q and not getattr(self, "filters", {}).get("family"):
             self.status.set("Nhập mã LCSC, MPN hoặc mô tả")
@@ -385,9 +438,11 @@ class Market:
         self.version += 1
         version = self.version
         self.status.set("Đang tìm trên EasyEDA và JLCPCB…")
-        for b in (self.search_button, self.back, self.forward):
+        for b in (self.back, self.forward):
             b.configure(state="disabled")
         self._disable_part_actions()
+
+        displayed = []
 
         def done(data):
             if version != self.version:
@@ -404,9 +459,44 @@ class Market:
             self.forward.configure(
                 state="normal" if total > (page + 1) * catalog.PAGE_SIZE else "disabled"
             )
-            self.selected = None
-            self.cache = {}
-            self._show_results(rows)
+            if displayed and rows:
+                # Keep tree IDs stable while details, prices and CAD arrive.
+                pending = {r.lcsc: r for r in rows}
+                if all(code in pending for code in displayed):
+                    rows = [pending.pop(code) for code in displayed] + list(
+                        pending.values()
+                    )
+                    for i, row in enumerate(rows):
+                        if i >= len(displayed):
+                            self.tree.insert(
+                                "",
+                                "end",
+                                iid=str(i),
+                                values=(
+                                    "✓" if row.has_footprint else "",
+                                    "✓" if row.has_3d else "",
+                                    row.mpn or row.lcsc,
+                                    row.description,
+                                ),
+                            )
+                        elif row.lcsc in self.cache and self.cache[row.lcsc][-1]:
+                            rows[i] = self.cache[row.lcsc][-1]
+                        elif row.has_footprint or row.has_3d:
+                            self.tree.set(
+                                str(i), "fp", "✓" if row.has_footprint else ""
+                            )
+                            self.tree.set(str(i), "3d", "✓" if row.has_3d else "")
+                    self.results = rows
+                    self.tree.master.configure(text=f"Kết quả   ·   {len(rows)}")
+                    self.rate(2, "JLCPCB", *self.offers.get(self.selected, (None, [])))
+                    super(Market, self)._selection_changed()
+                else:
+                    displayed.clear()
+            if not displayed:
+                self.selected = None
+                self.cache = {}
+                self._show_results(rows)
+            displayed[:] = [r.lcsc for r in rows]
             if not rows:
                 self._disable_part_actions()
                 self._selection_changed()
@@ -434,7 +524,19 @@ class Market:
 
         filters = dict(getattr(self, "filters", {}))
         store.put("recent", q, kind)
-        self.enqueue(lambda: search_parts(q, kind, only, page, filters), done)
+        self.enqueue(
+            lambda: search_parts(
+                q,
+                kind,
+                only,
+                page,
+                filters,
+                progress=lambda data: self.tasks.put((done, data, False)),
+                refresh=refresh,
+                cancelled=lambda: version != self.version,
+            ),
+            done,
+        )
 
     def rate(self, i, name, stock, tiers):
         values = [name, f"{int(stock):,}" if stock is not None else "—"] + [

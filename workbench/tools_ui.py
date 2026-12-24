@@ -154,7 +154,7 @@ class Tools:
         btn("EasyEDA", self.load_view)
         btn("Kiểm tra thư viện", self.health)
         btn("Dừng", self.stop)
-        btn("Thử lại", self._search)
+        btn("Thử lại", lambda: self.fetch(0, refresh=True))
         self.busy = ttk.Progressbar(self.toolbar, mode="indeterminate", length=72)
         self.busy.pack(side="right", padx=5)
         bar = tk.Menu(self)

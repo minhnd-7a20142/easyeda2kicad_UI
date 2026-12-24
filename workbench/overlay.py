@@ -36,7 +36,7 @@ class ExtendedUI(Tools, StandardUI, Market, original.ImporterUi):
             self.after(200, self._search)
 
     def layout_workbench(self):
-        self.title("LCSC / EasyEDA → Altium Library   ·   Workbench 2.0 Beta")
+        self.title("LCSC / EasyEDA → Altium Library   ·   Workbench 2.0.1 Beta")
         self.geometry("1220x820")
         self.state("zoomed")
         self.minsize(960, 620)
