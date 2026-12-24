@@ -9,3 +9,9 @@ vendor/EasyEDALoader/EasyEDA-Loader/bin/
 vendor/EasyEDALoader/EasyEDA-Loader/obj/
 release/
 
+workbench/WebView2Loader.dll
+workbench/ui/preview3d/
+workbench/viewer/node_modules/
+workbench/*.spec
+workbench/build/
+workbench/dist/

@@ -1,6 +1,6 @@
 """LCSC/EasyEDA to Altium library importer."""
 
-from .service import ImportResult, LibraryImporter
+from .service import AssetDownloadResult, ImportResult, LibraryImporter
 
-__all__ = ["ImportResult", "LibraryImporter"]
+__all__ = ["AssetDownloadResult", "ImportResult", "LibraryImporter"]
 

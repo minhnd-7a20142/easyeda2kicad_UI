@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data: https://assets.lcsc.com https://assets.szlcsc.com https://wmsc.lcsc.com; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>LCSC Workbench</title>
+  <link rel="stylesheet" href="panel.css?v=pcb-27">
+  <script src="panel.js?v=pcb-27" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <nav aria-label="Part source">
+      <button id="catalog" aria-pressed="true">Catalog</button>
+      <button id="favorites" aria-pressed="false">★ Favorites</button>
+      <button id="installed" aria-pressed="false">LCSC.IntLib</button>
+    </nav>
+    <button id="open-library-project" type="button">Edit Library</button>
+    <button id="open-settings" type="button" aria-haspopup="dialog">Settings</button>
+    <button id="refresh" class="icon" type="button" title="Refresh live JLCPCB results" aria-label="Refresh live JLCPCB results">↻</button>
+  </header>
+  <div class="tools">
+    <label class="search">
+      <span class="search-icon" aria-hidden="true"></span>
+      <input id="query" type="search" placeholder="Search code, MPN, description, or specifications" aria-label="Search parts and specifications" maxlength="250" autocomplete="off">
+    </label>
+    <section id="catalog-filters" aria-label="Catalog filters">
+      <div class="category">
+        <select id="family" aria-label="Category"><option value="">All categories</option></select>
+        <select id="subgroup" aria-label="Subcategory" hidden><option value="">All subcategories</option></select>
+      </div>
+      <div class="actions filter-controls">
+        <button id="filter-button" type="button">All Filters</button>
+        <button id="clear-category-filters" type="button">Clear Filters</button>
+        <label class="basic-filter"><input id="in-stock-only" type="checkbox" checked>In stock only</label>
+        <label class="basic-filter"><input id="basic-only" type="checkbox">Basic only</label>
+        <select id="sort" aria-label="Sort results">
+          <option value="stock:desc">Stock ↓</option><option value="unit_price:asc">Price ↑</option>
+          <option value="unit_price:desc">Price ↓</option><option value="stock:asc">Stock ↑</option>
+        </select>
+      </div>
+      <div id="recommended-filters" class="quick-filters" role="group" aria-label="Recommended category filters" hidden></div>
+      <div id="chips" class="chips" hidden></div>
+    </section>
+  </div>
+  <main id="workspace" aria-label="Catalog">
+    <section id="results" class="results">
+      <div class="results-top"><strong id="count">Parts</strong><span id="snapshot">Live JLCPCB</span><span id="busy" role="status"></span></div>
+      <div id="parts" class="parts" aria-label="Parts"></div>
+      <div class="results-footer">
+        <div class="pages"><button id="previous" class="icon" aria-label="Previous page">‹</button><span id="page">—</span><button id="next" class="icon" aria-label="Next page">›</button></div>
+      </div>
+    </section>
+    <div id="detail-splitter" role="separator" aria-orientation="vertical" aria-label="Part details width"
+         aria-controls="detail" tabindex="0" title="Drag to resize. Double-click to reset." hidden></div>
+    <aside id="detail" aria-label="Part details" hidden></aside>
+  </main>
+  <div id="cad-splitter" role="separator" aria-orientation="horizontal" aria-label="CAD preview height"
+       aria-controls="cad-preview" tabindex="0" title="Drag to resize. Double-click to reset." hidden></div>
+  <section id="cad-preview" aria-labelledby="cad-title" hidden>
+    <header class="cad-heading">
+      <div><strong id="cad-title">CAD preview</strong><span id="cad-code"></span></div>
+      <div class="cad-options">
+        <button id="datasheet" type="button" hidden>Datasheet ↗</button>
+      </div>
+    </header>
+    <div id="cad-drawings" class="cad-drawings">
+      <figure>
+        <figcaption class="cad-caption">
+          <span id="cad-symbol-caption">Symbol</span>
+          <span id="cad-symbol-nav" class="cad-part-nav" hidden>
+            <button id="cad-symbol-prev" class="icon" type="button" aria-label="Previous symbol part">‹</button>
+            <span id="cad-symbol-part"></span>
+            <button id="cad-symbol-next" class="icon" type="button" aria-label="Next symbol part">›</button>
+          </span>
+        </figcaption>
+        <div class="cad-symbol-stage">
+          <div id="cad-symbol" class="cad-image zoomable-stage is-disabled" tabindex="0" aria-label="Symbol preview. Hover or click pins to cross-probe with footprint, scroll to zoom, drag to pan, double-click to reset."></div>
+          <div id="cad-symbol-grid" class="cad-grid-layer cad-grid-light" aria-hidden="true" hidden></div>
+          <svg id="cad-symbol-overlay" class="cad-pin-overlay" aria-hidden="true"></svg>
+          <span id="cad-symbol-pin-tip" class="cad-pin-tip" hidden></span>
+          <span id="cad-sym-hint" class="cad-2d-hint" hidden>Scroll: zoom · Drag: pan</span>
+          <span id="cad-sym-metrics" class="cad-2d-metrics" hidden></span>
+          <div class="cad-sym-controls">
+            <button id="cad-pins-btn" class="cad-3d-btn" type="button" aria-pressed="false" title="Toggle interactive pinout list" hidden>Pins</button>
+          </div>
+          <div id="cad-pin-list" class="cad-pin-list" hidden></div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption>Footprint</figcaption>
+        <div class="cad-footprint-stage">
+          <div id="cad-footprint" class="cad-image board-image zoomable-stage is-disabled" tabindex="0" aria-label="Footprint preview. Hover or click pads to cross-probe with symbol, scroll to zoom, drag to pan, double-click to reset."></div>
+          <div id="cad-footprint-grid" class="cad-grid-layer cad-grid-dark" aria-hidden="true" hidden></div>
+          <svg id="cad-footprint-overlay" class="cad-pin-overlay" aria-hidden="true"></svg>
+          <span id="cad-footprint-pin-tip" class="cad-pin-tip" hidden></span>
+          <span id="cad-fp-hint" class="cad-2d-hint cad-2d-hint-dark" hidden>Scroll: zoom · Drag: pan</span>
+          <span id="cad-fp-metrics" class="cad-2d-metrics cad-2d-hint-dark" hidden></span>
+          <div id="cad-model" hidden>
+            <div id="cad-viewport"></div>
+            <p id="cad-model-status" role="status"></p>
+          </div>
+          <div class="cad-3d-controls">
+            <button id="smart-btn" class="cad-3d-btn" hidden>Smart Size</button>
+            <button id="cad-measure-btn" class="cad-3d-btn" type="button" title="Open large footprint view & measure tool (shortcut: M)" hidden>Measure(M)</button>
+            <button id="cad-comp-toggle" class="cad-3d-btn" type="button" title="Cycle 3D component transparency (shortcut: C)" hidden>Comp.(C) 100%</button>
+            <button id="cad-pcb-opacity" class="cad-3d-btn" type="button" title="Cycle PCB transparency (shortcut: P)" hidden>PCB(P) 100%</button>
+            <button id="cad-view-3d" class="cad-3d-btn" type="button" aria-pressed="false" title="Switch to 3D footprint (shortcut: 3)">3D(3)</button>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+  <footer>
+    <span id="status" role="status">Live JLCPCB stock</span>
+  </footer>
+  <div id="part-menu" role="menu" aria-label="Part actions" hidden></div>
+  <dialog id="filter" aria-labelledby="filter-title">
+    <section class="dialog-content">
+      <header><strong id="filter-title">All Filters</strong><button id="close-filter" class="icon" aria-label="Close">×</button></header>
+      <select id="facet-key" aria-label="Parameter"></select>
+      <input id="facet-query" type="search" placeholder="Search filter values" aria-label="Search filter values" maxlength="250">
+      <div id="facet-options" class="facet-options"></div>
+      <div class="actions"><button id="facet-prev" class="icon" aria-label="Previous filter page">‹</button><span id="facet-page" role="status"></span><button id="facet-next" class="icon" aria-label="Next filter page">›</button></div>
+      <div class="dialog-actions"><button id="clear-filter">Clear</button><button id="apply-filter" class="primary">Apply</button></div>
+    </section>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form id="settings-form" class="dialog-content">
+      <header><strong id="settings-title">Settings</strong></header>
+      <fieldset id="settings-fields" disabled>
+        <label for="library-folder">Library output folder</label>
+        <div class="path-control">
+          <input id="library-folder" type="text" spellcheck="false" autocomplete="off" required>
+          <button id="browse-library" type="button" aria-label="Browse library output folder">Browse</button>
+        </div>
+        <p id="library-location-help" class="settings-hint"></p>
+        <label for="library-file">Compiled library path</label>
+        <div class="path-control">
+          <input id="library-file" type="text" readonly spellcheck="false">
+          <button id="open-library-folder" type="button" aria-label="Open library folder in Explorer">Open</button>
+        </div>
+        <label for="footprints-folder">Standard footprints folder</label>
+        <div class="path-control">
+          <input id="footprints-folder" type="text" spellcheck="false" autocomplete="off" required>
+          <button id="browse-footprints" type="button" aria-label="Browse standard footprints folder">Browse</button>
+        </div>
+        <p class="settings-hint">Workbench includes default footprints for supported chip resistors and MLCCs.</p>
+        <label for="resistor-style-select">Passive schematic symbols</label>
+        <select id="resistor-style-select" aria-label="Passive schematic symbols">
+          <option value="iec">Standard — IEC (Rectangle)</option>
+          <option value="ieee">Standard — IEEE (Zigzag)</option>
+          <option value="lcsc">Original from LCSC / EasyEDA</option>
+        </select>
+        <label for="passive-span-select">Standard passive symbol size</label>
+        <select id="passive-span-select" aria-label="Passive symbol size">
+          <option value="300">Compact (300 mil)</option>
+          <option value="400">Standard (400 mil)</option>
+        </select>
+        <label for="theme-select">Panel theme</label>
+        <select id="theme-select" aria-label="Panel theme">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </fieldset>
+      <p id="settings-status" role="status" hidden></p>
+      <div class="dialog-actions">
+        <button id="reset-settings" type="button" disabled>Reset to Defaults</button>
+        <button id="cancel-settings" type="button">Cancel</button>
+        <button id="save-settings" type="submit" class="primary" disabled>Save</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="cad-zoom" aria-labelledby="cad-zoom-title">
+    <section class="zoom-content">
+      <header class="cad-heading">
+        <strong id="cad-zoom-title"></strong>
+        <div class="zoom-toolbar">
+          <button id="auto-size" aria-pressed="true" hidden>Tự động</button>
+          <button id="smart-undo" hidden>Hoàn tác</button>
+          <button id="measure-snap-toggle" type="button" aria-pressed="true" title="Toggle magnetic snap to pad centers, edges &amp; corners (hold Shift to bypass)">Snap: On</button>
+          <button id="measure-unit-toggle" type="button" title="Switch measurement units">mm / mil</button>
+          <button id="measure-clear" type="button" title="Clear all measurements (Delete)">Clear</button>
+          <button id="zoom-out" class="icon" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+          <button id="zoom-reset" type="button" title="Reset zoom (double-click)">100%</button>
+          <button id="zoom-in" class="icon" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+          <button id="close-zoom" class="icon" aria-label="Close">×</button>
+        </div>
+      </header>
+      <div id="size-data" hidden></div>
+      <div class="measure-stage-wrap">
+        <div id="cad-zoom-image" class="cad-image board-image zoomable-stage measure-stage"></div>
+        <div id="cad-zoom-grid" class="cad-grid-layer cad-grid-dark" aria-hidden="true"></div>
+        <svg id="cad-zoom-overlay" class="cad-pin-overlay" aria-hidden="true"></svg>
+        <div id="measure-readout" class="measure-readout" hidden></div>
+      </div>
+      <footer class="measure-footer">
+        <span id="measure-help">Left-click: measure points · Right-drag: pan · Scroll: zoom · Esc: cancel</span>
+        <span id="measure-coords">X: 0.000 mm · Y: 0.000 mm</span>
+      </footer>
+    </section>
+  </dialog>
+  <datalist id="designator-presets">
+    <option value="U?"></option>
+    <option value="IC?"></option>
+    <option value="R?"></option>
+    <option value="C?"></option>
+    <option value="L?"></option>
+    <option value="FB?"></option>
+    <option value="D?"></option>
+    <option value="LED?"></option>
+    <option value="Q?"></option>
+    <option value="J?"></option>
+    <option value="CN?"></option>
+    <option value="CON?"></option>
+    <option value="SW?"></option>
+    <option value="Y?"></option>
+    <option value="F?"></option>
+    <option value="TP?"></option>
+    <option value="K?"></option>
+    <option value="T?"></option>
+  </datalist>
+</body>
+</html>

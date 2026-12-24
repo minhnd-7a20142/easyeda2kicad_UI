@@ -1,3 +1,7 @@
+## EasyEDA2Altium Workbench D
+
+[Hướng dẫn build và chuẩn hóa linh kiện](workbench/README.md) · Chạy `Build-Workbench.cmd` trên Windows x64.
+
 # EasyEDALoader với thư viện đích tùy chọn
 
 Repo này cài bản **EasyEDALoader v1.0.1 đã bổ sung chọn thư viện đích** vào Altium Designer. Các chức năng tìm linh kiện, tạo symbol, footprint và tải model 3D của plugin gốc vẫn được giữ nguyên.
